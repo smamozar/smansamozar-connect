@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SmansaMozar Connect — SMAN 1 Mojosari</title>
+  <meta name="description" content="Aplikasi web terpadu administrasi akademik, kesiswaan, dan pembelajaran SMAN 1 Mojosari.">
+  <meta name="theme-color" content="#0B6BF2">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-sman1-mojosari.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="./css/style.css?v=2.0.0">
+</head>
+<body>
+  <div id="topbar-progres" class="topbar-progres" hidden></div>
+  <div id="app">
+    <div class="boot-splash">
+      <div class="logo-wrap">
+        <img src="./assets/logo-sman1-mojosari.svg" alt="Logo SMAN 1 Mojosari" width="56" height="56">
+      </div>
+      <div class="boot-title">SmansaMozar Connect</div>
+      <div class="boot-sub">SMAN 1 Mojosari · Memuat antarmuka…</div>
+    </div>
+  </div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <!-- Google Identity Services (dimuat async untuk Login Google Workspace) -->
+  <script async defer src="https://accounts.google.com/gsi/client"></script>
+
+  <!-- Skrip aplikasi terurut & defer -->
+  <script defer src="./js/config.js?v=2.0.0"></script>
+  <script defer src="./js/ikon.js?v=2.0.0"></script>
+  <script defer src="./js/core.js?v=2.0.0"></script>
+  <script defer src="./js/demo.js?v=2.0.0"></script>
+  <script defer src="./js/pages-utama.js?v=2.0.0"></script>
+  <script defer src="./js/pages-akademik.js?v=2.0.0"></script>
+  <script defer src="./js/pages-nilai.js?v=2.0.0"></script>
+  <script defer src="./js/pages-kesiswaan.js?v=2.0.0"></script>
+  <script defer src="./js/pages-admin.js?v=2.0.0"></script>
+  <script defer src="./js/app.js?v=2.0.0"></script>
+</body>
+</html>

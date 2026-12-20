@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" fill="none">
+  <!-- Placeholder lambang SMAN 1 Mojosari — ganti berkas ini atau tambahkan logo-sman1-mojosari.png -->
+  <rect width="120" height="140" rx="22" fill="#FFFFFF"/>
+  <path d="M60 12L104 28V66C104 94 84 114 60 128C36 114 16 94 16 66V28L60 12Z" fill="#0B6BF2"/>
+  <path d="M60 19L97 32.5V65.5C97 89 80 107 60 119C40 107 23 89 23 65.5V32.5L60 19Z" fill="#FFFFFF"/>
+  <path d="M60 25L90 36V65C90 85 76 101 60 111C44 101 30 85 30 65V36L60 25Z" fill="#DCEEFF"/>
+  <circle cx="60" cy="58" r="18" fill="#FFD800"/>
+  <path d="M40 84C48 79 56 79 60 82C64 79 72 79 80 84V94C72 89 64 89 60 92C56 89 48 89 40 94V84Z" fill="#0B6BF2"/>
+  <path d="M60 44L63.5 53H73L65.3 58.6L68.2 67.5L60 62L51.8 67.5L54.7 58.6L47 53H56.5L60 44Z" fill="#E42229"/>
+  <circle cx="38" cy="44" r="5" fill="#22AB3E"/>
+  <circle cx="82" cy="44" r="5" fill="#F581A8"/>
+</svg>
