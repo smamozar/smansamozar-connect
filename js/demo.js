@@ -1,0 +1,335 @@
+/**
+ * demo.js — Adaptor Demo Lokal Interaktif (aktif otomatis bila GAS_API_URL belum diisi)
+ * Memungkinkan pengujian instan seluruh menu & 9 peran tanpa menunggu setup server!
+ */
+(function () {
+  'use strict';
+
+  var DEMO_USERS = [
+    { id: 'u_op', username: 'operator', email: 'operator@sman1mojosari.sch.id', nama: 'Hendra Wijaya', peran: ['operator'], ref_id: 'g_1', label: 'Operator' },
+    { id: 'u_adm', username: 'admin', email: 'admin@sman1mojosari.sch.id', nama: 'Siti Rahmawati', peran: ['admin'], ref_id: 'g_2', label: 'Admin' },
+    { id: 'u_ks', username: 'kepsek', email: 'kepsek@sman1mojosari.sch.id', nama: 'Drs. Budi Santoso, M.Pd', peran: ['kepsek'], ref_id: 'g_3', label: 'Kepsek' },
+    { id: 'u_gm', username: 'guru', email: 'guru.mtk@sman1mojosari.sch.id', nama: 'Andi Prasetyo, S.Pd', peran: ['guru_mapel'], ref_id: 'g_4', label: 'Guru Mapel' },
+    { id: 'u_wk', username: 'wali', email: 'wali.x1@sman1mojosari.sch.id', nama: 'Dewi Lestari, S.Pd', peran: ['wali_kelas', 'guru_mapel'], ref_id: 'g_5', label: 'Wali Kelas' },
+    { id: 'u_bk', username: 'bk', email: 'bk@sman1mojosari.sch.id', nama: 'Rina Kusuma, S.Psi', peran: ['guru_bk'], ref_id: 'g_6', label: 'Guru BK' },
+    { id: 'u_tt', username: 'tatib', email: 'tatib@sman1mojosari.sch.id', nama: 'Agus Setiawan, S.Pd', peran: ['tim_tatib'], ref_id: 'g_7', label: 'Tim Tatib' },
+    { id: 'u_sw', username: 'siswa', email: 'ahmad@sman1mojosari.sch.id', nama: 'Ahmad Fauzi', peran: ['siswa'], ref_id: 's_1', label: 'Siswa' },
+    { id: 'u_ot', username: 'ortu', email: '', nama: 'Bpk. Hidayat (Ortu Ahmad)', peran: ['ortu'], ref_id: 'o_1', label: 'Orang Tua' }
+  ];
+
+  var LABEL_PERAN = {
+    operator: 'Operator (Superadmin)', admin: 'Admin', kepsek: 'Kepala Sekolah',
+    guru_mapel: 'Guru Mapel', wali_kelas: 'Wali Kelas', guru_bk: 'Guru BK',
+    tim_tatib: 'Tim Tatib', siswa: 'Siswa', ortu: 'Orang Tua'
+  };
+
+  var DB = {
+    kelas: [
+      { id: 'k_1', nama: 'X-1', tingkat: 'X', jurusan: 'Umum', wali_id: 'g_5', wali_nama: 'Dewi Lestari, S.Pd', jumlah_siswa: 4, tahun_ajaran: '2026/2027' },
+      { id: 'k_2', nama: 'XI-IPA-1', tingkat: 'XI', jurusan: 'IPA', wali_id: 'g_4', wali_nama: 'Andi Prasetyo, S.Pd', jumlah_siswa: 2, tahun_ajaran: '2026/2027' },
+      { id: 'k_3', nama: 'XII-IPS-1', tingkat: 'XII', jurusan: 'IPS', wali_id: 'g_7', wali_nama: 'Agus Setiawan, S.Pd', jumlah_siswa: 1, tahun_ajaran: '2026/2027' }
+    ],
+    mapel: [
+      { id: 'm_1', kode: 'MTK', nama: 'Matematika', tingkat: 'Semua', kktp: 75 },
+      { id: 'm_2', kode: 'BIND', nama: 'Bahasa Indonesia', tingkat: 'Semua', kktp: 78 },
+      { id: 'm_3', kode: 'BING', nama: 'Bahasa Inggris', tingkat: 'Semua', kktp: 75 },
+      { id: 'm_4', kode: 'INF', nama: 'Informatika', tingkat: 'Semua', kktp: 78 },
+      { id: 'm_5', kode: 'FIS', nama: 'Fisika', tingkat: 'XI', kktp: 75 }
+    ],
+    guru: [
+      { id: 'g_4', nip: '198801122015011001', nama: 'Andi Prasetyo, S.Pd', email: 'guru.mtk@sman1mojosari.sch.id', no_hp: '081234567890', tugas_tambahan: 'Pembina Olimpiade' },
+      { id: 'g_5', nip: '199004202016022003', nama: 'Dewi Lestari, S.Pd', email: 'wali.x1@sman1mojosari.sch.id', no_hp: '081298765432', tugas_tambahan: 'Wali Kelas X-1' },
+      { id: 'g_6', nip: '199205112018012002', nama: 'Rina Kusuma, S.Psi', email: 'bk@sman1mojosari.sch.id', no_hp: '081355551234', tugas_tambahan: 'Koordinator BK' },
+      { id: 'g_7', nip: '198711082014011004', nama: 'Agus Setiawan, S.Pd', email: 'tatib@sman1mojosari.sch.id', no_hp: '081344445678', tugas_tambahan: 'Tim Tatib' }
+    ],
+    siswa: [
+      { id: 's_1', nis: '26001', nisn: '0091234501', nama: 'Ahmad Fauzi', jk: 'L', kelas_id: 'k_1', kelas_nama: 'X-1', status: 'Aktif', no_hp: '085611112222', alamat: 'Mojosari, Mojokerto', email: 'ahmad@sman1mojosari.sch.id', ortu_id: 'o_1' },
+      { id: 's_2', nis: '26002', nisn: '0091234502', nama: 'Nabila Putri Azzahra', jk: 'P', kelas_id: 'k_1', kelas_nama: 'X-1', status: 'Aktif', no_hp: '085622223333', alamat: 'Pungging, Mojokerto', email: 'nabila@sman1mojosari.sch.id' },
+      { id: 's_3', nis: '26003', nisn: '0091234503', nama: 'Rafi Ramadhan', jk: 'L', kelas_id: 'k_1', kelas_nama: 'X-1', status: 'Aktif', no_hp: '085633334444', alamat: 'Ngoro, Mojokerto', email: 'rafi@sman1mojosari.sch.id' },
+      { id: 's_4', nis: '26004', nisn: '0091234504', nama: 'Zahra Amelia', jk: 'P', kelas_id: 'k_1', kelas_nama: 'X-1', status: 'Aktif', no_hp: '085644445555', alamat: 'Mojosari, Mojokerto', email: 'zahra@sman1mojosari.sch.id' },
+      { id: 's_5', nis: '25011', nisn: '0089876501', nama: 'Dimas Arya Pratama', jk: 'L', kelas_id: 'k_2', kelas_nama: 'XI-IPA-1', status: 'Aktif', no_hp: '085711110000', alamat: 'Bangsal, Mojokerto' }
+    ],
+    ortu: [
+      { id: 'o_1', nama: 'Bpk. Hidayat', kontak: '081230001111', email: '', siswa_ids: 's_1', pekerjaan: 'Wiraswasta', alamat: 'Mojosari' }
+    ],
+    penugasan: [
+      { id: 'tgs_1', tahun_ajaran: '2026/2027', guru_id: 'g_4', guru_nama: 'Andi Prasetyo, S.Pd', jenis: 'mapel', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_1', mapel_nama: 'Matematika', aktif: 'true' },
+      { id: 'tgs_2', tahun_ajaran: '2026/2027', guru_id: 'g_5', guru_nama: 'Dewi Lestari, S.Pd', jenis: 'wali', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: '', mapel_nama: '-', aktif: 'true' },
+      { id: 'tgs_3', tahun_ajaran: '2026/2027', guru_id: 'g_6', guru_nama: 'Rina Kusuma, S.Psi', jenis: 'bk', kelas_id: '', kelas_nama: 'Semua', mapel_id: '', mapel_nama: '-', aktif: 'true' },
+      { id: 'tgs_4', tahun_ajaran: '2026/2027', guru_id: 'g_7', guru_nama: 'Agus Setiawan, S.Pd', jenis: 'tatib', kelas_id: '', kelas_nama: 'Semua', mapel_id: '', mapel_nama: '-', aktif: 'true' }
+    ],
+    jadwal: [
+      { id: 'j_1', hari: 'Senin', jam_ke: '1-2', jam_mulai: '07:00', jam_selesai: '08:30', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_1', mapel_nama: 'Matematika', guru_nama: 'Andi Prasetyo, S.Pd', ruang: 'R.101' },
+      { id: 'j_2', hari: 'Senin', jam_ke: '3-4', jam_mulai: '08:30', jam_selesai: '10:00', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_4', mapel_nama: 'Informatika', guru_nama: 'Dewi Lestari, S.Pd', ruang: 'Lab TIK' },
+      { id: 'j_3', hari: 'Selasa', jam_ke: '1-2', jam_mulai: '07:00', jam_selesai: '08:30', kelas_id: 'k_2', kelas_nama: 'XI-IPA-1', mapel_id: 'm_5', mapel_nama: 'Fisika', guru_nama: 'Andi Prasetyo, S.Pd', ruang: 'Lab IPA' }
+    ],
+    presensi: [
+      { id: 'ps_1', tanggal: '2026-12-19', jam_ke: '1-2', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_1', mapel_nama: 'Matematika', guru_nama: 'Andi Prasetyo, S.Pd', total_siswa: 4, tidak_hadir: [{ siswa_id: 's_3', nama: 'Rafi Ramadhan', status: 'Sakit' }], jurnal: { materi: 'Fungsi Kuadrat & Grafik', capaian: 'Siswa mampu menentukan titik puncak' } }
+    ],
+    materi: [
+      { id: 'mtr_1', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_1', mapel_nama: 'Matematika', judul: 'Pengantar Fungsi Kuadrat', deskripsi: 'Pelajari sifat parabola dan diskriminan sebelum latihan kelas.', youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', dibuat: '2026-12-17' },
+      { id: 'mtr_2', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_4', mapel_nama: 'Informatika', judul: 'Algoritma & Flowchart Dasar', deskripsi: 'Contoh penyusunan logika bercabang dan perulangan.', youtube_url: '', dibuat: '2026-12-18' }
+    ],
+    tugas: [
+      { id: 'tg_1', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_1', mapel_nama: 'Matematika', judul: 'Latihan Soal Fungsi Kuadrat', instruksi: 'Kerjakan soal nomor 1–5 di buku lalu unggah tautan/foto jawaban.', tenggat: '2026-12-23', jumlah_kumpul: 2, daftar_kumpul: [] }
+    ],
+    nilai: [
+      { id: 'n_1', siswa_id: 's_1', kelas_id: 'k_1', mapel_id: 'm_1', semester: 'Ganjil', jenis: 'Sumatif', label: 'SLM 1', nilai: 88, deskripsi: 'Sangat baik dalam pemecahan masalah.' },
+      { id: 'n_2', siswa_id: 's_1', kelas_id: 'k_1', mapel_id: 'm_1', semester: 'Ganjil', jenis: 'SAS', label: 'SAS', nilai: 84 },
+      { id: 'n_3', siswa_id: 's_2', kelas_id: 'k_1', mapel_id: 'm_1', semester: 'Ganjil', jenis: 'Sumatif', label: 'SLM 1', nilai: 92 },
+      { id: 'n_4', siswa_id: 's_2', kelas_id: 'k_1', mapel_id: 'm_1', semester: 'Ganjil', jenis: 'SAS', label: 'SAS', nilai: 90 },
+      { id: 'n_5', siswa_id: 's_1', kelas_id: 'k_1', mapel_id: 'm_2', semester: 'Ganjil', jenis: 'Sumatif', label: 'SLM 1', nilai: 86 },
+      { id: 'n_6', siswa_id: 's_1', kelas_id: 'k_1', mapel_id: 'm_2', semester: 'Ganjil', jenis: 'SAS', label: 'SAS', nilai: 82 }
+    ],
+    katPoin: [
+      { id: 'kp_1', jenis: 'pelanggaran', nama: 'Terlambat hadir tanpa alasan', poin: 5, aktif: 'true' },
+      { id: 'kp_2', jenis: 'pelanggaran', nama: 'Tidak memakai seragam lengkap', poin: 10, aktif: 'true' },
+      { id: 'kp_3', jenis: 'pelanggaran', nama: 'Membolos jam pelajaran', poin: 25, aktif: 'true' },
+      { id: 'kp_4', jenis: 'prestasi', nama: 'Juara 1 Lomba Tingkat Kabupaten', poin: 50, aktif: 'true' },
+      { id: 'kp_5', jenis: 'prestasi', nama: 'Aktif Pengurus OSIS / MPK', poin: 20, aktif: 'true' }
+    ],
+    poin: [
+      { id: 'p_1', siswa_id: 's_2', siswa_nama: 'Nabila Putri Azzahra', kelas_nama: 'X-1', jenis: 'prestasi', nama_kategori: 'Juara 1 Lomba Tingkat Kabupaten', bobot: 50, tanggal: '2026-12-12', keterangan: 'Olimpiade Sains Kab. Mojokerto' },
+      { id: 'p_2', siswa_id: 's_1', siswa_nama: 'Ahmad Fauzi', kelas_nama: 'X-1', jenis: 'prestasi', nama_kategori: 'Aktif Pengurus OSIS / MPK', bobot: 20, tanggal: '2026-12-10', keterangan: 'Sekbid Teknologi Informasi' },
+      { id: 'p_3', siswa_id: 's_3', siswa_nama: 'Rafi Ramadhan', kelas_nama: 'X-1', jenis: 'pelanggaran', nama_kategori: 'Terlambat hadir tanpa alasan', bobot: 5, tanggal: '2026-12-16', keterangan: 'Datang pukul 07:15' }
+    ],
+    tatib: [
+      { id: 'tl_1', siswa_id: 's_3', siswa_nama: 'Rafi Ramadhan', kelas_nama: 'X-1', status: 'Baru', tanggal: '2026-12-18', catatan: 'Pemantauan kedisiplinan pagi hari bersama wali kelas.', penangan: 'bk_tatib' }
+    ],
+    pembinaan: [
+      { id: 'pmb_1', siswa_id: 's_1', siswa_nama: 'Ahmad Fauzi', tanggal: '2026-12-15', aspek: 'sikap', catatan: 'Menunjukkan kepemimpinan positif saat diskusi kelompok.', tindak_lanjut: 'Direkomendasikan ikut seleksi OSIS inti.' }
+    ],
+    konseling: [
+      { id: 'ksl_1', siswa_id: 's_3', siswa_nama: 'Rafi Ramadhan', tanggal: '2026-12-18', kategori: 'Kedisiplinan', catatan: 'Diskusi rahasia terkait manajemen waktu tidur dan perjalanan sekolah.', tindak_lanjut: 'Evaluasi 2 minggu.', ringkasan_wali: 'Siswa sedang dalam pendampingan rutin manajemen waktu.', status: 'Proses' }
+    ],
+    programBk: [
+      { id: 'pbk_1', jenis: 'bakat_minat', siswa_id: 's_2', siswa_nama: 'Nabila Putri Azzahra', rencana: 'Pengayaan Olimpiade Sains Nasional', kegiatan: 'Bimbingan intensif Selasa & Kamis', perkembangan: 'Sangat progresif', status: 'Aktif' }
+    ],
+    ekskul: [
+      { id: 'ek_1', nama: 'Pramuka', pembina_nama: 'Agus Setiawan, S.Pd', hari: 'Jumat', jam: '14:30', anggota: ['s_1', 's_2'], jurnal: [], penilaian: { s_1: 'Sangat Baik' } },
+      { id: 'ek_2', nama: 'KIR (Karya Ilmiah Remaja)', pembina_nama: 'Dewi Lestari, S.Pd', hari: 'Rabu', jam: '15:00', anggota: ['s_2'], jurnal: [], penilaian: {} }
+    ],
+    projek: [
+      { id: 'prj_1', nama: 'Gaya Hidup Berkelanjutan', tema: 'Bank Sampah Digital Sekolah', fase: 'E', kelas_ids: 'X-1', deskripsi: 'Edukasi pemilahan sampah dan pencatatan digital antar kelas.', anggota: [], penilaian: {} }
+    ],
+    laporan: [
+      { id: 'lap_1', jenis: 'wali', periode: '2026-12', pembuat_id: 'g_5', pembuat_nama: 'Dewi Lestari, S.Pd', kelas_id: 'k_1', kelas_nama: 'X-1', ringkasan: { sesiPresensi: 18, keterisianJurnal: 17, persenKehadiran: 96, nilaiTerkumpul: 24, poinPelanggaran: 1, poinPrestasi: 2, catatanPembinaan: 4 }, catatan_guru: 'Kondisi kelas X-1 kondusif.', status: 'Terkirim', disposisi: '', waktu_kirim: '2026-12-18 14:20' }
+    ],
+    pengumuman: [
+      { id: 'pg_1', judul: 'Persiapan Pembagian Rapor Semester Ganjil 2026/2027', isi: 'Seluruh wali kelas dimohon menyelesaikan input deskripsi capaian dan laporan bulanan sebelum 22 Desember 2026.', target: 'semua', prioritas: 'tinggi', penulis_id: 'Kepala Sekolah', tanggal: '2026-12-19', berakhir: '2026-12-26' },
+      { id: 'pg_2', judul: 'Pelatihan Digitalisasi Pembelajaran SMAN 1 Mojosari', isi: 'Workshop pemanfaatan fitur Materi & Tugas SmansaMozar Connect di Aula Utama pukul 13.00 WIB.', target: 'guru_mapel,wali_kelas', prioritas: 'normal', penulis_id: 'Operator', tanggal: '2026-12-17', berakhir: '2026-12-24' }
+    ],
+    kalender: [
+      { id: 'kal_1', judul: 'Pembagian Rapor Ganjil', kategori: 'Akademik', tanggal_mulai: '2026-12-23', tanggal_selesai: '2026-12-23', keterangan: 'Pengambilan oleh orang tua/wali.' },
+      { id: 'kal_2', judul: 'Libur Semester Ganjil', kategori: 'Libur', tanggal_mulai: '2026-12-24', tanggal_selesai: '2027-01-03', keterangan: 'Masuk kembali 4 Januari 2027.' }
+    ],
+    log: [
+      { id: 'l_1', waktu: '2026-12-19 08:12:00', pelaku_nama: 'Hendra Wijaya', peran: 'operator', aksi: 'SIMPAN_PENUGASAN', modul: 'Penugasan', detail: '{"jenis":"wali","kelas":"X-1"}' }
+    ],
+    settings: {
+      NAMA_SEKOLAH: 'SMAN 1 Mojosari', ALAMAT_SEKOLAH: 'Jl. Pemuda No. 55, Mojosari, Mojokerto',
+      DOMAIN_SEKOLAH: 'sman1mojosari.sch.id', TAHUN_AJARAN: '2026/2027', SEMESTER: 'Ganjil',
+      PRESET_BOBOT: 'A', BOBOT_FORMATIF: '0', BOBOT_SUMATIF: '70', BOBOT_SAS: '30',
+      KKTP_MODE: 'global', KKTP_DEFAULT: '75', PEMBULATAN: 'bulat', PREDIKAT_AKTIF: 'ya',
+      RAPOR_TAMPIL_KEHADIRAN: 'ya', RAPOR_TAMPIL_EKSKUL: 'ya', RAPOR_TAMPIL_KOKURIKULER: 'ya',
+      RAPOR_TAMPIL_PRESTASI: 'ya', RAPOR_TAMPIL_CATATAN_WALI: 'ya',
+      RAPOR_KERTAS: 'A4', RAPOR_KOP: 'PEMERINTAH PROVINSI JAWA TIMUR\nDINAS PENDIDIKAN\nSMA NEGERI 1 MOJOSARI',
+      RAPOR_TEMPAT_TGL: 'Mojosari, 19 Desember 2026', RAPOR_PENANDA_TANGAN: 'Drs. Budi Santoso, M.Pd · NIP. -',
+      TATIB_AMBANG_PERINGATAN: '25', TATIB_AMBANG_PANGGILAN: '50', KOLOM_WALI_EDIT: 'alamat,no_hp,email,tempat_lahir,tgl_lahir'
+    }
+  };
+
+  function userFromToken(tok) {
+    if (!tok) return DEMO_USERS[0];
+    var id = tok.replace('demo_', '');
+    return DEMO_USERS.filter(function (u) { return u.id === id; })[0] || DEMO_USERS[0];
+  }
+
+  function buildMenu(u) {
+    var r = u.peran || [];
+    var has = function (l) { return l.some(function (x) { return r.indexOf(x) > -1; }); };
+    var m = [{ id: 'dashboard', label: 'Beranda', ikon: 'home', grup: 'Utama' }];
+    if (has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa'])) m.push({ id: 'jadwal', label: 'Jadwal', ikon: 'calendar', grup: 'Akademik' });
+    if (has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa', 'ortu'])) m.push({ id: 'presensi', label: 'Presensi & Jurnal', ikon: 'check-square', grup: 'Akademik' });
+    if (has(['operator', 'admin', 'guru_mapel', 'wali_kelas', 'siswa'])) m.push({ id: 'materi', label: 'Materi & Tugas', ikon: 'book-open', grup: 'Pembelajaran' });
+    if (has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa', 'ortu'])) m.push({ id: 'nilai', label: 'Nilai & Rapor', ikon: 'award', grup: 'Pembelajaran' });
+    m.push({ id: 'poin', label: 'Tata Tertib & Poin', ikon: 'shield', grup: 'Kesiswaan' });
+    if (has(['operator', 'admin', 'kepsek', 'wali_kelas', 'guru_bk', 'tim_tatib'])) m.push({ id: 'siswa', label: 'Buku Induk Siswa', ikon: 'users', grup: 'Kesiswaan' });
+    if (has(['guru_bk', 'kepsek'])) m.push({ id: 'bk', label: 'Ruang BK', ikon: 'heart', grup: 'Kesiswaan' });
+    if (has(['wali_kelas', 'kepsek', 'operator', 'admin'])) m.push({ id: 'pembinaan', label: 'Pembinaan Wali', ikon: 'compass', grup: 'Kesiswaan' });
+    if (has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa'])) m.push({ id: 'ekskul', label: 'Ekskul & Projek', ikon: 'star', grup: 'Kegiatan' });
+    if (has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas'])) m.push({ id: 'laporan', label: 'Laporan & Disposisi', ikon: 'file-text', grup: 'Laporan' });
+    m.push({ id: 'info', label: 'Pengumuman & Agenda', ikon: 'bell', grup: 'Informasi' });
+    m.push({ id: 'cbt', label: 'Ujian CBT (Tahap 4)', ikon: 'cpu', grup: 'Pembelajaran' });
+    if (has(['operator', 'admin'])) {
+      m.push({ id: 'master', label: 'Pengguna & Penugasan', ikon: 'settings', grup: 'Administrasi' });
+      m.push({ id: 'sistem', label: 'Sistem, Rahasia & Migrasi', ikon: 'lock', grup: 'Administrasi' });
+    }
+    return m;
+  }
+
+  function exec(action, p, u) {
+    switch (action) {
+      case 'auth.config':
+        return { ok: true, data: { appName: 'SmansaMozar Connect', sekolah: 'SMAN 1 Mojosari', domain: 'sman1mojosari.sch.id', tahunAjaran: '2026/2027', semester: 'Ganjil', googleClientId: '' } };
+      case 'auth.login':
+        var uname = String(p.username || '').toLowerCase();
+        var match = DEMO_USERS.filter(function (x) { return x.username === uname || x.email.toLowerCase() === uname || x.id === p.demoId; })[0] || DEMO_USERS[0];
+        return { ok: true, data: { token: 'demo_' + match.id, me: match } };
+      case 'auth.boot':
+        return { ok: true, data: { me: u, labelPeran: u.peran.map(function (r) { return LABEL_PERAN[r] || r; }), menu: buildMenu(u), badge: { tatib: DB.tatib.filter(function (t) { return t.status === 'Baru'; }).length, laporan: DB.laporan.filter(function (l) { return l.status === 'Terkirim'; }).length }, branding: { appName: 'SmansaMozar Connect', sekolah: 'SMAN 1 Mojosari', tahunAjaran: DB.settings.TAHUN_AJARAN, semester: DB.settings.SEMESTER }, settingsPublik: DB.settings, notifBelum: DB.pengumuman.length, versi: '2.0.0-demo' } };
+      case 'dash.data':
+        return { ok: true, data: {
+          tanggal: '2026-12-19',
+          ringkasan: { totalSiswa: DB.siswa.length, totalGuru: DB.guru.length, totalKelas: DB.kelas.length, totalMapel: DB.mapel.length, persenHadirBulan: 96, totalJurnal: 17, totalTugas: DB.tugas.length },
+          jadwalBerikut: DB.jadwal.slice(0, 3),
+          mapelPopuler: DB.mapel.slice(0, 5),
+          ekskulPopuler: DB.ekskul,
+          leaderboardPrestasi: [{ nama: 'Nabila Putri Azzahra', kelas: 'X-1', poin: 50 }, { nama: 'Ahmad Fauzi', kelas: 'X-1', poin: 20 }],
+          pengumuman: DB.pengumuman, agenda: DB.kalender,
+          monitoring: { sesiHariIni: 8, jurnalHariIni: 7, kelasBelumIsi: ['XII-IPS-1'], jumlahKelasBelumIsi: 1, laporanMenunggu: 1, guruBelumLapor: ['Andi Prasetyo, S.Pd'], jumlahGuruBelumLapor: 1, kasusTatibAktif: 1 },
+          trenKehadiran: [{ tgl: '12-13', persen: 94 }, { tgl: '12-14', persen: 97 }, { tgl: '12-15', persen: 95 }, { tgl: '12-16', persen: 98 }, { tgl: '12-17', persen: 96 }, { tgl: '12-18', persen: 97 }, { tgl: '12-19', persen: 96 }]
+        } };
+      case 'user.list': return { ok: true, data: DEMO_USERS.map(function (x) { return Object.assign({}, x, { peran: x.peran.join(','), sumber_akun: x.email ? 'google' : 'lokal', aktif: 'true' }); }) };
+      case 'guru.list': return { ok: true, data: DB.guru };
+      case 'siswa.list': return { ok: true, data: DB.siswa.filter(function (s) { return !p.kelas_id || s.kelas_id === p.kelas_id; }) };
+      case 'siswa.detail':
+        var ss = DB.siswa.filter(function (x) { return x.id === p.id; })[0] || DB.siswa[0];
+        return { ok: true, data: { siswa: ss, orangTua: DB.ortu[0], totalPelanggaran: 5, totalPrestasi: 20, riwayatPoin: DB.poin.filter(function (x) { return x.siswa_id === ss.id; }) } };
+      case 'siswa.save':
+        if (p.id) {
+          DB.siswa.forEach(function (x) { if (x.id === p.id) Object.assign(x, p); });
+        } else {
+          DB.siswa.push(Object.assign({ id: 's_' + Date.now(), status: 'Aktif', kelas_nama: 'X-1' }, p));
+        }
+        return { ok: true, data: { pesan: 'Data siswa tersimpan (Demo).' } };
+      case 'ortu.list': return { ok: true, data: DB.ortu };
+      case 'kelas.list': return { ok: true, data: DB.kelas };
+      case 'mapel.list': return { ok: true, data: DB.mapel };
+      case 'jadwal.list': return { ok: true, data: DB.jadwal };
+      case 'penugasan.list': return { ok: true, data: DB.penugasan };
+      case 'penugasan.save': DB.penugasan.push(Object.assign({ id: 'tgs_' + Date.now(), aktif: 'true', guru_nama: 'Guru Baru', kelas_nama: 'X-1', mapel_nama: '-' }, p)); return { ok: true, data: { pesan: 'Penugasan disimpan (Demo).' } };
+      case 'presensi.list': return { ok: true, data: DB.presensi };
+      case 'presensi.save':
+        DB.presensi.unshift({ id: 'ps_' + Date.now(), tanggal: p.tanggal, jam_ke: p.jam_ke, kelas_id: p.kelas_id, kelas_nama: (DB.kelas.filter(function (k) { return k.id === p.kelas_id; })[0] || {}).nama || 'X-1', mapel_id: p.mapel_id, mapel_nama: (DB.mapel.filter(function (m) { return m.id === p.mapel_id; })[0] || {}).nama || 'Harian', guru_nama: u.nama, total_siswa: 4, tidak_hadir: p.tidak_hadir || [], jurnal: p.materi ? { materi: p.materi, capaian: p.capaian || '' } : null });
+        return { ok: true, data: { pesan: 'Presensi & jurnal tersimpan (Demo).' } };
+      case 'materi.list': return { ok: true, data: DB.materi };
+      case 'materi.save': DB.materi.unshift(Object.assign({ id: 'mtr_' + Date.now(), kelas_nama: 'X-1', mapel_nama: 'Matematika', dibuat: '2026-12-19' }, p)); return { ok: true, data: { pesan: 'Materi ditambahkan (Demo).' } };
+      case 'tugas.list': return { ok: true, data: DB.tugas };
+      case 'tugas.save': DB.tugas.unshift(Object.assign({ id: 'tg_' + Date.now(), kelas_nama: 'X-1', mapel_nama: 'Matematika', jumlah_kumpul: 0 }, p)); return { ok: true, data: { pesan: 'Tugas ditambahkan (Demo).' } };
+      case 'pengumpulan.submit': return { ok: true, data: { pesan: 'Tugas berhasil dikirim (Demo)!' } };
+      case 'ekskul.list': return { ok: true, data: DB.ekskul };
+      case 'ekskul.daftar': return { ok: true, data: { pesan: 'Berhasil mendaftar ekskul (Demo)!' } };
+      case 'projek.list': return { ok: true, data: DB.projek };
+      case 'nilai.list': return { ok: true, data: DB.nilai };
+      case 'nilai.saveBatch':
+        (p.items || []).forEach(function (it) {
+          var ex = DB.nilai.filter(function (n) { return n.siswa_id === it.siswa_id && n.mapel_id === it.mapel_id && n.jenis === it.jenis; })[0];
+          if (ex) ex.nilai = Number(it.nilai);
+          else DB.nilai.push(Object.assign({ id: 'n_' + Date.now() + Math.random(), semester: 'Ganjil' }, it));
+        });
+        return { ok: true, data: { pesan: 'Nilai berhasil disimpan (Demo).' } };
+      case 'leger.get':
+        return { ok: true, data: {
+          semester: 'Ganjil', settings: DB.settings, mapelList: DB.mapel.slice(0, 3),
+          rows: DB.siswa.filter(function (s) { return !p.kelas_id || s.kelas_id === p.kelas_id; }).map(function (s) {
+            var mp = {};
+            DB.mapel.slice(0, 3).forEach(function (m) {
+              var nl = DB.nilai.filter(function (n) { return n.siswa_id === s.id && n.mapel_id === m.id; });
+              var avg = nl.length ? Math.round(nl.reduce(function (a, b) { return a + Number(b.nilai); }, 0) / nl.length) : 82;
+              mp[m.id] = { akhir: avg, predikat: avg >= 90 ? 'A' : (avg >= 80 ? 'B' : 'C') };
+            });
+            return { siswa_id: s.id, nis: s.nis, nama: s.nama, mapel: mp, rataRata: 84 };
+          })
+        } };
+      case 'rapor.get':
+        var sw = DB.siswa.filter(function (s) { return s.id === (p.siswa_id || 's_1'); })[0] || DB.siswa[0];
+        return { ok: true, data: {
+          siswa: sw, wali: 'Dewi Lestari, S.Pd', waliNip: '199004202016022003',
+          tahunAjaran: '2026/2027', semester: 'Ganjil', settings: DB.settings,
+          tabelNilai: [
+            { mapel: 'Matematika', kode: 'MTK', akhir: 87, predikat: 'B', kktp: 75, deskripsi: 'Menguasai fungsi kuadrat dengan baik.' },
+            { mapel: 'Bahasa Indonesia', kode: 'BIND', akhir: 85, predikat: 'B', kktp: 78, deskripsi: 'Terampil menyusun teks eksposisi dan debat.' },
+            { mapel: 'Informatika', kode: 'INF', akhir: 92, predikat: 'A', kktp: 78, deskripsi: 'Sangat baik dalam merancang algoritma dasar.' }
+          ],
+          kehadiran: { sakit: 1, izin: 0, alfa: 0, dispensasi: 1 },
+          ekskul: [{ nama: 'Pramuka', nilai: 'Sangat Baik' }],
+          prestasi: [{ nama_kategori: 'Aktif Pengurus OSIS / MPK', bobot: 20 }],
+          catatanWali: 'Pertahankan semangat belajar, kedisiplinan, dan keaktifan dalam berorganisasi.',
+          qrKode: sw.id + '.2026-2027-Ganjil.HMACDEMO987654321'
+        } };
+      case 'poin.kategoriList': return { ok: true, data: DB.katPoin };
+      case 'poin.kategoriSave': DB.katPoin.push(Object.assign({ id: 'kp_' + Date.now(), aktif: 'true' }, p)); return { ok: true, data: { pesan: 'Kategori poin tersimpan (Demo).' } };
+      case 'poin.kategoriImport': return { ok: true, data: { tambah: (p.rows || []).length, ditolak: [], pratinjau: (p.rows || []).slice(0, 5) } };
+      case 'poin.list': return { ok: true, data: DB.poin };
+      case 'poin.save':
+        var sw2 = DB.siswa.filter(function (s) { return s.id === p.siswa_id; })[0] || DB.siswa[0];
+        var kp = DB.katPoin.filter(function (k) { return k.id === p.kategori_id; })[0] || DB.katPoin[0];
+        DB.poin.unshift({ id: 'p_' + Date.now(), siswa_id: sw2.id, siswa_nama: sw2.nama, kelas_nama: sw2.kelas_nama, jenis: kp.jenis, nama_kategori: kp.nama, bobot: kp.poin, tanggal: p.tanggal || '2026-12-19', keterangan: p.keterangan || '' });
+        return { ok: true, data: { pesan: 'Catatan poin tersimpan (Demo).' } };
+      case 'tatib.list': return { ok: true, data: DB.tatib };
+      case 'tatib.update': DB.tatib.forEach(function (t) { if (t.id === p.id) Object.assign(t, p); }); return { ok: true, data: { pesan: 'Status tindak lanjut diperbarui (Demo).' } };
+      case 'pembinaan.list': return { ok: true, data: DB.pembinaan };
+      case 'pembinaan.save': DB.pembinaan.unshift(Object.assign({ id: 'pmb_' + Date.now(), siswa_nama: 'Ahmad Fauzi' }, p)); return { ok: true, data: { pesan: 'Catatan pembinaan tersimpan (Demo).' } };
+      case 'bk.konselingList':
+        if (u.peran.indexOf('guru_bk') === -1 && u.peran.indexOf('kepsek') === -1) return { ok: false, error: { code: 'FORBIDDEN', message: 'Catatan konseling rahasia hanya untuk Guru BK & Kepsek.' } };
+        return { ok: true, data: DB.konseling };
+      case 'bk.konselingSave': DB.konseling.unshift(Object.assign({ id: 'ksl_' + Date.now(), siswa_nama: 'Rafi Ramadhan', status: 'Proses' }, p)); return { ok: true, data: { pesan: 'Catatan konseling rahasia tersimpan (Demo).' } };
+      case 'bk.programList': return { ok: true, data: DB.programBk };
+      case 'bk.ringkasanWali': return { ok: true, data: [{ tanggal: '2026-12-18', siswa_nama: 'Rafi Ramadhan', ringkasan: 'Siswa sedang dalam pendampingan rutin manajemen waktu.' }] };
+      case 'ortu.anak': return { ok: true, data: [{ siswa: DB.siswa[0], pelanggaran: 0, prestasi: 20, riwayatPoin: DB.poin.filter(function (x) { return x.siswa_id === 's_1'; }) }] };
+      case 'laporan.list': return { ok: true, data: DB.laporan };
+      case 'laporan.buatDraf': DB.laporan.unshift({ id: 'lap_' + Date.now(), jenis: p.jenis || 'wali', periode: p.periode || '2026-12', pembuat_nama: u.nama, kelas_nama: 'X-1', ringkasan: { sesiPresensi: 12, keterisianJurnal: 12, persenKehadiran: 97, nilaiTerkumpul: 18, poinPelanggaran: 0, poinPrestasi: 2, catatanPembinaan: 2 }, catatan_guru: p.catatan_guru || '', status: p.kirim ? 'Terkirim' : 'Draf', disposisi: '' }); return { ok: true, data: { pesan: 'Laporan berhasil disusun (Demo).' } };
+      case 'laporan.disposisi': DB.laporan.forEach(function (l) { if (l.id === p.id) { l.disposisi = p.disposisi; l.status = 'Disetujui'; } }); return { ok: true, data: { pesan: 'Disposisi tersimpan (Demo).' } };
+      case 'pengumuman.list': return { ok: true, data: DB.pengumuman };
+      case 'pengumuman.save': DB.pengumuman.unshift(Object.assign({ id: 'pg_' + Date.now(), penulis_id: u.nama, tanggal: '2026-12-19' }, p)); return { ok: true, data: { pesan: 'Pengumuman diterbitkan (Demo).' } };
+      case 'kalender.list': return { ok: true, data: DB.kalender };
+      case 'kalender.save': DB.kalender.push(Object.assign({ id: 'kal_' + Date.now() }, p)); return { ok: true, data: { pesan: 'Agenda tersimpan (Demo).' } };
+      case 'notif.inapp': return { ok: true, data: { pengumuman: DB.pengumuman.length, tatibBaru: 1, ts: Date.now() } };
+      case 'sistem.pengaturanGet': return { ok: true, data: { settings: DB.settings, kunciSemester: [] } };
+      case 'sistem.pengaturanSave': Object.assign(DB.settings, p.settings || {}); return { ok: true, data: { pesan: 'Pengaturan tersimpan (Demo).' } };
+      case 'sistem.rahasiaStatus': return { ok: true, data: { rahasia: [{ kunci: 'GOOGLE_CLIENT_ID', label: 'Google OAuth Client ID', ada: false, tersamar: '', publik: true }, { kunci: 'FONNTE_TOKEN', label: 'Token WhatsApp Fonnte', ada: false, tersamar: '' }, { kunci: 'SUPABASE_URL', label: 'Supabase URL (CBT)', ada: false, tersamar: '' }], spreadsheetMaster: true, spreadsheetTrans: true, spreadsheetBk: true } };
+      case 'sistem.rahasiaSave': return { ok: true, data: { pesan: 'Kunci layanan diperbarui di Script Properties (Demo).' } };
+      case 'sistem.logList': return { ok: true, data: DB.log };
+      case 'sistem.bersihkanCache': return { ok: true, data: { pesan: 'Cache dibersihkan (Demo).' } };
+      case 'sistem.backupCreate': return { ok: true, data: { files: [], pesan: 'Backup 3 spreadsheet berhasil disimulasikan (Demo).' } };
+      case 'sistem.cbtStatus': return { ok: true, data: { status: 'Tahap 4 — Terencana', supabaseSiap: false, fitur: ['Pilihan Ganda, PG Kompleks, Benar/Salah, dan Esai', 'Pengacakan soal & opsi + timer waktu server', 'Simpan otomatis & koreksi objektif otomatis', 'Pencatatan perpindahan tab sebagai indikator', 'Row Level Security (kunci jawaban tidak dikirim ke perangkat siswa)', 'Integrasi nilai akhir otomatis ke Buku Nilai SmansaMozar Connect'] } };
+      case 'migrasi.pindai': return { ok: true, data: { dryRun: true, spreadsheetNama: 'Simulasi_Spreadsheet_Lama', report: [{ tab: 'Siswa', sourceFound: true, inserted: 120, updated: 4, skipped: 12 }, { tab: 'Guru', sourceFound: true, inserted: 15, updated: 0, skipped: 2 }] } };
+      case 'search.global':
+        var q = String(p.q || '').toLowerCase();
+        return { ok: true, data: {
+          siswa: DB.siswa.filter(function (s) { return s.nama.toLowerCase().indexOf(q) > -1; }),
+          kelas: DB.kelas.filter(function (k) { return k.nama.toLowerCase().indexOf(q) > -1; }),
+          mapel: DB.mapel.filter(function (m) { return m.nama.toLowerCase().indexOf(q) > -1; }),
+          materi: DB.materi.filter(function (m) { return m.judul.toLowerCase().indexOf(q) > -1; }),
+          pengumuman: DB.pengumuman.filter(function (x) { return x.judul.toLowerCase().indexOf(q) > -1; })
+        } };
+      default: return { ok: true, data: { pesan: 'OK (Demo)' } };
+    }
+  }
+
+  window.DEMO_USERS = DEMO_USERS;
+  window.DEMO_API = {
+    handle: function (req) {
+      return new Promise(function (resolve) {
+        var t0 = Date.now();
+        setTimeout(function () {
+          var u = userFromToken(req.token);
+          if (req.action === 'batch') {
+            var calls = (req.payload && req.payload.calls) || [];
+            resolve({ ok: true, data: calls.map(function (c) { return exec(c.action, c.payload || {}, u); }), ms: Date.now() - t0, v: '2.0.0-demo' });
+            return;
+          }
+          var sesudah = req.payload && req.payload._sesudah;
+          var r = exec(req.action, req.payload || {}, u);
+          if (r.ok && sesudah) {
+            var u2 = req.action === 'auth.login' ? r.data.me : u;
+            r.sesudah = sesudah.map(function (c) { return exec(c[0], c[1] || {}, u2); });
+          }
+          r.ms = Date.now() - t0; r.v = '2.0.0-demo';
+          resolve(r);
+        }, 40);
+      });
+    }
+  };
+})();
