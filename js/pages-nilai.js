@@ -49,9 +49,14 @@
                   '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>NIS</th><th>Nama Siswa</th><th>Nilai (0–100)</th></tr></thead><tbody>' +
                     sList.map(function (s) {
                       return '<tr><td>' + esc(s.nis) + '</td><td><b>' + esc(s.nama) + '</b></td>' +
-                        '<td style="width:160px"><input type="number" min="0" max="100" data-sid="' + esc(s.id) + '" value="' + esc(mapN[s.id] !== undefined ? mapN[s.id] : '') + '" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px"></td></tr>';
+                        '<td style="width:160px"><input type="number" step="0.01" min="0" max="100" data-sid="' + esc(s.id) + '" value="' + esc(mapN[s.id] !== undefined ? mapN[s.id] : '') + '" style="width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px"></td></tr>';
                     }).join('') +
-                  '</tbody></table></div><div class="row" style="margin-top:14px"><button class="btn primary" id="btnSaveNilai">Simpan Semua Nilai</button></div>';
+                  '</tbody></table></div>' +
+                  '<div class="row" style="margin-top:14px;flex-wrap:wrap">' +
+                    '<button class="btn primary" id="btnSaveNilai">Simpan Semua Nilai</button>' +
+                    '<button class="btn soft" id="btnTplNilai">' + ikon('download', 16) + ' Templat CSV</button>' +
+                    '<label class="btn soft" style="margin:0">' + ikon('upload', 16) + ' Impor CSV/Excel<input type="file" id="inCsvNilai" accept=".csv,.txt" hidden></label>' +
+                  '</div><div id="impNilaiOut" style="margin-top:10px"></div>';
                 body.querySelector('#btnSaveNilai').onclick = function () {
                   var items = [];
                   body.querySelectorAll('#inGrid input[data-sid]').forEach(function (inp) {
@@ -60,6 +65,28 @@
                   T('nilai.saveBatch', { items: items }).then(function (res) {
                     UI.toast(res.pesan, 'ok');
                   }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+                body.querySelector('#btnTplNilai').onclick = function () {
+                  UI.exportCsv('templat-nilai.csv', ['nis', 'nama', 'nilai'], sList.map(function (s) { return { nis: s.nis, nama: s.nama, nilai: mapN[s.id] !== undefined ? mapN[s.id] : '' }; }));
+                };
+                body.querySelector('#inCsvNilai').onchange = function (ev) {
+                  var f = ev.target.files[0]; if (!f) return;
+                  var rd = new FileReader();
+                  rd.onload = function () {
+                    var rows = UI.parseCsv(rd.result);
+                    T('nilai.importCsv', { kelas_id: kid, mapel_id: mid, jenis: jns, rows: rows, dryRun: true }).then(function (r) {
+                      var out = body.querySelector('#impNilaiOut');
+                      out.innerHTML = '<div class="alert info">Pratinjau Impor: <b>' + r.tambah + '</b> nilai valid, <b>' + (r.ditolak || []).length + '</b> ditolak. ' +
+                        (r.tambah ? '<button class="btn sm primary" id="btnGoImpNil" style="margin-left:8px">Impor Sekarang</button>' : '') + '</div>';
+                      var go = out.querySelector('#btnGoImpNil');
+                      if (go) go.onclick = function () {
+                        T('nilai.importCsv', { kelas_id: kid, mapel_id: mid, jenis: jns, rows: rows, dryRun: false }).then(function () {
+                          UI.toast('Impor nilai berhasil!', 'ok'); drawInput();
+                        }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                      };
+                    }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                  };
+                  rd.readAsText(f);
                 };
               });
             };

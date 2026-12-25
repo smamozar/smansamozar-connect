@@ -180,20 +180,20 @@
     }
   });
 
-  // 3. MATERI & TUGAS
+  // 3. MATERI, TUGAS, KUIS INTERAKTIF & GAMIFIKASI (LMS)
   Router.daftar('materi', {
     judul: 'Materi & Tugas',
-    muat: function () { return [['materi.list', {}], ['tugas.list', {}], ['kelas.list', {}], ['mapel.list', {}]]; },
+    muat: function () { return [['materi.list', {}], ['tugas.list', {}], ['lms.kuisList', {}], ['lms.leaderboard', {}], ['kelas.list', {}], ['mapel.list', {}]]; },
     render: function (ctx) {
-      return Promise.all([Q('materi.list', {}), Q('tugas.list', {}), Q('kelas.list', {}), Q('mapel.list', {})]).then(function (h) {
+      return Promise.all([Q('materi.list', {}), Q('tugas.list', {}), Q('lms.kuisList', {}), Q('lms.leaderboard', {}), Q('kelas.list', {}), Q('mapel.list', {})]).then(function (h) {
         if (ctx.basi()) return;
-        var mtr = h[0] || [], tgs = h[1] || [], kelas = h[2] || [], mapel = h[3] || [];
+        var mtr = h[0] || [], tgs = h[1] || [], kuis = h[2] || [], lb = h[3] || [], kelas = h[4] || [], mapel = h[5] || [];
         var canAdd = Sesi.punyaPeran(['operator', 'admin', 'guru_mapel', 'wali_kelas']);
         var isSiswa = Sesi.punyaPeran(['siswa']);
 
         ctx.el.innerHTML =
-          '<div class="page-h"><div><h1>Materi & Tugas</h1><p>Materi ajar (tautan YouTube/berkas) serta pengumpulan tugas berbatas waktu.</p></div>' +
-            (canAdd ? '<div class="row"><button class="btn soft" id="btnAddMtr">' + ikon('plus', 18) + ' Materi</button><button class="btn primary" id="btnAddTgs">' + ikon('plus', 18) + ' Tugas</button></div>' : '') +
+          '<div class="page-h"><div><h1>LMS: Materi, Tugas & Gamifikasi</h1><p>Materi ajar per bab, pengumpulan tugas, kuis interaktif, serta poin XP & leaderboard.</p></div>' +
+            (canAdd ? '<div class="row"><button class="btn soft" id="btnAddMtr">' + ikon('plus', 18) + ' Materi</button><button class="btn soft" id="btnAddKuz">' + ikon('plus', 18) + ' Kuis</button><button class="btn primary" id="btnAddTgs">' + ikon('plus', 18) + ' Tugas</button></div>' : '') +
           '</div>' +
           '<div class="grid-2">' +
             '<div class="card"><div class="card-h"><h3>Materi Pembelajaran</h3></div>' +
@@ -216,9 +216,73 @@
                     : '<span class="badge ok">' + (t.jumlah_kumpul || 0) + ' terkumpul</span>') + '</div></div>';
               }).join('') : '<div class="empty-state">Belum ada tugas.</div>') +
             '</div>' +
+          '</div>' +
+          '<div class="grid-2" style="margin-top:14px">' +
+            '<div class="card"><div class="card-h"><h3>Kuis Interaktif (Ber-XP)</h3></div>' +
+              (kuis.length ? kuis.map(function (q) {
+                return '<div style="padding:12px 0;border-bottom:1px solid var(--line)">' +
+                  '<div class="row" style="justify-content:space-between"><b>' + esc(q.judul) + '</b><span class="badge ok">+' + q.xp + ' XP</span></div>' +
+                  '<small style="color:var(--muted)">' + esc(q.bab + ' · ' + q.mapel_nama + ' · ' + q.jumlah_soal + ' soal') + '</small>' +
+                  '<div class="row" style="margin-top:6px;justify-content:space-between">' +
+                    (q.hasil_saya ? '<span class="badge info">Skor Anda: ' + q.hasil_saya.skor + ' (+' + q.hasil_saya.xp_diperoleh + ' XP)</span>' : '<span class="badge gray">' + esc(q.kelas_nama) + '</span>') +
+                    (isSiswa ? '<button class="btn sm primary" data-kerjakuz="' + esc(q.id) + '">Kerjakan Kuis</button>' : '') +
+                  '</div></div>';
+              }).join('') : '<div class="empty-state">Belum ada kuis interaktif.</div>') +
+            '</div>' +
+            '<div class="card"><div class="card-h"><h3>Leaderboard Gamifikasi LMS</h3><small>Top XP</small></div>' +
+              (lb.length ? '<ol style="list-style:none;margin:0;padding:0">' + lb.map(function (x, i) {
+                return '<li class="lb-item"><span class="lb-rank">' + (i + 1) + '</span><div class="info"><b>' + esc(x.nama) + '</b><span>' + esc(x.kelas) + ' · <span class="badge warn">' + esc(x.lencana) + '</span></span></div><span class="lb-pts">+' + x.xp + ' XP</span></li>';
+              }).join('') + '</ol>' : '<div class="empty-state">Belum ada skor XP.</div>') +
+            '</div>' +
           '</div>';
 
         ctx.nanti(function (root) {
+          var bk = root.querySelector('#btnAddKuz');
+          if (bk) bk.onclick = function () {
+            UI.modal('Buat Kuis Interaktif Cepat', '<form id="fKuz">' +
+              '<div class="grid-2"><div class="field"><label>Judul Kuis</label><input name="judul" required placeholder="Kuis Bab 1"></div><div class="field"><label>Bab / Topik</label><input name="bab" value="Bab 1"></div></div>' +
+              '<div class="grid-3"><div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Mapel</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Hadiah XP</label><input type="number" name="xp" value="50" min="10"></div></div>' +
+              '<div class="field"><label>Pertanyaan</label><input name="tanya" required placeholder="Contoh: Berapakah hasil 2 + 3?"></div>' +
+              '<div class="grid-2"><div class="field"><label>Opsi A</label><input name="o0" required></div><div class="field"><label>Opsi B</label><input name="o1" required></div><div class="field"><label>Opsi C</label><input name="o2" required></div><div class="field"><label>Opsi D</label><input name="o3" required></div></div>' +
+              '<div class="field"><label>Kunci Jawaban</label><select name="kunci"><option value="0">Opsi A</option><option value="1">Opsi B</option><option value="2">Opsi C</option><option value="3">Opsi D</option></select></div>' +
+              '<button class="btn primary" type="submit">Terbitkan Kuis</button></form>', {
+              onOpen: function (m, tutup) {
+                m.querySelector('#fKuz').onsubmit = function (e) {
+                  e.preventDefault();
+                  var fd = Object.fromEntries(new FormData(e.target));
+                  T('lms.kuisSave', { kelas_id: fd.kelas_id, mapel_id: fd.mapel_id, bab: fd.bab, judul: fd.judul, xp: Number(fd.xp), soal: [{ tanya: fd.tanya, opsi: [fd.o0, fd.o1, fd.o2, fd.o3], kunci: Number(fd.kunci) }] }).then(function (r) {
+                    UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
+                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+              }
+            });
+          };
+          root.addEventListener('click', function (ev) {
+            var kq = ev.target.closest('[data-kerjakuz]'); if (!kq) return;
+            var q = kuis.filter(function (x) { return x.id === kq.getAttribute('data-kerjakuz'); })[0];
+            if (!q) return;
+            UI.modal('Kuis: ' + q.judul, '<form id="fJwbKuz">' +
+              (q.soal || []).map(function (s, idx) {
+                return '<div style="margin-bottom:12px"><b>' + (idx + 1) + '. ' + esc(s.tanya) + '</b><div style="display:grid;gap:6px;margin-top:6px">' +
+                  (s.opsi || []).map(function (o, oi) {
+                    return '<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="j_' + idx + '" value="' + oi + '" required> ' + esc(o) + '</label>';
+                  }).join('') + '</div></div>';
+              }).join('') +
+              '<button class="btn primary" type="submit">Kirim Jawaban</button></form>', {
+              onOpen: function (m, tutup) {
+                m.querySelector('#fJwbKuz').onsubmit = function (e) {
+                  e.preventDefault();
+                  var fd = new FormData(e.target);
+                  var jwb = (q.soal || []).map(function (_, idx) { return Number(fd.get('j_' + idx)); });
+                  T('lms.kuisJawab', { kuis_id: q.id, jawaban: jwb }).then(function (r) {
+                    UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
+                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+              }
+            });
+          });
           var bm = root.querySelector('#btnAddMtr');
           if (bm) bm.onclick = function () {
             UI.modal('Tambah Materi', '<form id="fMtr">' +

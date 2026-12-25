@@ -171,6 +171,25 @@
     },
     waAntrian: [
       { id: 'wa_1', tujuan: '081230001111', subjek: 'Info Kehadiran Siswa', pesan: 'Ananda Ahmad Fauzi hadir tepat waktu.', status: 'Terkirim', terkirim: '2026-12-19 07:10' }
+    ],
+    kuis: [
+      { id: 'kz_1', kelas_id: 'k_1', kelas_nama: 'X-1', mapel_id: 'm_1', mapel_nama: 'Matematika', bab: 'Bab 1', judul: 'Kuis Cepat Fungsi Kuadrat', xp: 50, jumlah_soal: 1, soal: [{ tanya: 'Bentuk umum fungsi kuadrat adalah?', opsi: ['ax + b', 'ax² + bx + c', 'a/x', 'log x'], kunci: 1 }] }
+    ],
+    lbLms: [{ siswa_id: 's_2', nama: 'Nabila Putri Azzahra', kelas: 'X-1', xp: 120, lencana: 'Rajin' }, { siswa_id: 's_1', nama: 'Ahmad Fauzi', kelas: 'X-1', xp: 50, lencana: 'Pemula' }],
+    tahfidz: [
+      { id: 'thf_1', siswa_id: 's_1', siswa_nama: 'Ahmad Fauzi', kelas_nama: 'X-1', tanggal: '2026-12-19', jenis: 'Ziyadah', juz: 30, surah_ayat: 'An-Naba 1–20', predikat: 'Mumtaz', catatan: 'Lancar dan tajwid baik.' }
+    ],
+    buku: [
+      { id: 'bk_1', judul: 'Matematika Terapan SMA', penulis: 'Dr. Bambang S.', penerbit: 'Erlangga', isbn: '978-979-001', kategori: 'Pelajaran', stok_total: 10, stok_tersedia: 9, ebook_url: 'https://drive.google.com/' }
+    ],
+    pinjamBuku: [
+      { id: 'pjb_1', buku_id: 'bk_1', buku_judul: 'Matematika Terapan SMA', siswa_id: 's_1', siswa_nama: 'Ahmad Fauzi', tgl_pinjam: '2026-12-18', tgl_kembali: '', status: 'Dipinjam' }
+    ],
+    aset: [
+      { id: 'ast_1', kode_qr: 'AST-20261219-101', nama: 'Proyektor Epson EB-X500', kategori: 'Elektronik', lokasi: 'R.101', kondisi: 'Baik', jumlah: 1, status: 'Aktif' }
+    ],
+    logSarpras: [
+      { id: 'lgs_1', aset_id: 'ast_1', aset_nama: 'Proyektor Epson EB-X500 (AST-20261219-101)', jenis: 'Maintenance', tanggal: '2026-12-15', keterangan: 'Pembersihan lensa & filter rutin.', petugas_id: 'Staf TU' }
     ]
   };
 
@@ -196,6 +215,9 @@
     if (on('bk') && has(['guru_bk', 'kepsek'])) m.push({ id: 'bk', label: 'Ruang BK', ikon: 'heart', grup: 'Kesiswaan' });
     if (on('siakad') && has(['wali_kelas', 'kepsek', 'operator', 'admin'])) m.push({ id: 'pembinaan', label: 'Pembinaan Wali', ikon: 'compass', grup: 'Kesiswaan' });
     if (on('extracurricular') && has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa'])) m.push({ id: 'ekskul', label: 'Ekskul & Projek', ikon: 'star', grup: 'Kegiatan' });
+    if (on('tahfidz') && has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa', 'ortu'])) m.push({ id: 'tahfidz', label: 'Hafalan & Tahfidz', ikon: 'book-open', grup: 'Keagamaan' });
+    if (on('library') && has(['operator', 'admin', 'kepsek', 'staf', 'guru_mapel', 'wali_kelas', 'siswa'])) m.push({ id: 'perpus', label: 'Perpustakaan & E-Book', ikon: 'book-open', grup: 'Layanan' });
+    if (on('sarpras') && has(['operator', 'admin', 'kepsek', 'staf', 'guru_mapel', 'wali_kelas'])) m.push({ id: 'sarpras', label: 'Sarpras & Aset', ikon: 'shield', grup: 'Layanan' });
     if (on('siakad') && has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas'])) m.push({ id: 'laporan', label: 'Laporan & Disposisi', ikon: 'file-text', grup: 'Laporan' });
     m.push({ id: 'info', label: 'Pengumuman & Agenda', ikon: 'bell', grup: 'Informasi' });
     if (on('cbt')) m.push({ id: 'cbt', label: 'Ujian CBT (Tahap 4)', ikon: 'cpu', grup: 'Pembelajaran' });
@@ -344,6 +366,22 @@
       case 'wa.status': return { ok: true, data: { terhubung: false, tokenTersamar: '', totalAntri: 0, totalTerkirim: DB.waAntrian.length, totalGagal: 0, riwayat: DB.waAntrian } };
       case 'wa.testKirim': DB.waAntrian.unshift({ id: 'wa_' + Date.now(), tujuan: p.target, subjek: 'Uji Kirim', pesan: p.pesan, status: 'Terkirim', terkirim: 'Baru saja' }); return { ok: true, data: { pesan: 'Simulasi WA terkirim ke ' + p.target + ' (Demo).' } };
       case 'wa.broadcast': DB.waAntrian.unshift({ id: 'wa_' + Date.now(), tujuan: 'Target: ' + p.target, subjek: 'Broadcast', pesan: p.pesan, status: 'Antri', terkirim: '-' }); return { ok: true, data: { jumlah: 5, pesan: '5 pesan dimasukkan ke antrean WA (Demo).' } };
+      case 'nilai.importCsv': return { ok: true, data: { tambah: (p.rows || []).length, ditolak: [], pratinjau: [] } };
+      case 'lms.kuisList': return { ok: true, data: DB.kuis };
+      case 'lms.kuisSave': DB.kuis.unshift(Object.assign({ id: 'kz_' + Date.now(), kelas_nama: 'X-1', mapel_nama: 'Umum', jumlah_soal: (p.soal || []).length }, p)); return { ok: true, data: { pesan: 'Kuis tersimpan (Demo).' } };
+      case 'lms.kuisJawab': return { ok: true, data: { skor: 100, benar: 1, total: 1, xp_diperoleh: 50, pesan: 'Skor Anda: 100 (+50 XP Demo)!' } };
+      case 'lms.leaderboard': return { ok: true, data: DB.lbLms };
+      case 'tahfidz.list': return { ok: true, data: { rows: DB.tahfidz, ringkasan: [{ siswa_id: 's_1', nama: 'Ahmad Fauzi', kelas: 'X-1', total_setoran: DB.tahfidz.length, juz_tercapai: 1 }] } };
+      case 'tahfidz.save': DB.tahfidz.unshift(Object.assign({ id: 'thf_' + Date.now(), siswa_nama: 'Ahmad Fauzi', kelas_nama: 'X-1' }, p)); return { ok: true, data: { pesan: 'Setoran tahfidz tersimpan (Demo).' } };
+      case 'perpus.bukuList': return { ok: true, data: DB.buku };
+      case 'perpus.bukuSave': DB.buku.unshift(Object.assign({ id: 'bk_' + Date.now(), stok_tersedia: Number(p.stok_total) || 1 }, p)); return { ok: true, data: { pesan: 'Buku ditambahkan (Demo).' } };
+      case 'perpus.pinjamList': return { ok: true, data: DB.pinjamBuku };
+      case 'perpus.pinjamSave': DB.pinjamBuku.unshift(Object.assign({ id: 'pjb_' + Date.now(), buku_judul: 'Matematika Terapan SMA', siswa_nama: 'Ahmad Fauzi', status: 'Dipinjam' }, p)); return { ok: true, data: { pesan: 'Peminjaman dicatat (Demo).' } };
+      case 'perpus.kembalikan': DB.pinjamBuku.forEach(function (x) { if (x.id === p.id) x.status = 'Kembali'; }); return { ok: true, data: { pesan: 'Buku dikembalikan (Demo).' } };
+      case 'sarpras.asetList': return { ok: true, data: DB.aset };
+      case 'sarpras.asetSave': DB.aset.unshift(Object.assign({ id: 'ast_' + Date.now(), kode_qr: p.kode_qr || ('AST-' + Date.now()), status: 'Aktif' }, p)); return { ok: true, data: { pesan: 'Aset tersimpan (Demo).' } };
+      case 'sarpras.logList': return { ok: true, data: DB.logSarpras };
+      case 'sarpras.logSave': DB.logSarpras.unshift(Object.assign({ id: 'lgs_' + Date.now(), aset_nama: 'Aset', petugas_id: u.nama }, p)); return { ok: true, data: { pesan: 'Riwayat aset tercatat (Demo).' } };
       case 'sistem.pengaturanSave': Object.assign(DB.settings, p.settings || {}); return { ok: true, data: { pesan: 'Pengaturan tersimpan (Demo).' } };
       case 'sistem.rahasiaStatus': return { ok: true, data: { rahasia: [{ kunci: 'GOOGLE_CLIENT_ID', label: 'Google OAuth Client ID', ada: false, tersamar: '', publik: true }, { kunci: 'FONNTE_TOKEN', label: 'Token WhatsApp Fonnte', ada: false, tersamar: '' }, { kunci: 'SUPABASE_URL', label: 'Supabase URL (CBT)', ada: false, tersamar: '' }], spreadsheetMaster: true, spreadsheetTrans: true, spreadsheetBk: true } };
       case 'sistem.rahasiaSave': return { ok: true, data: { pesan: 'Kunci layanan diperbarui di Script Properties (Demo).' } };
