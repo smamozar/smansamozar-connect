@@ -41,17 +41,30 @@
           '</section>' +
           '<section class="login-form-box">' +
             '<h2>Masuk ke Aplikasi</h2>' +
-            '<p class="sub">Gunakan akun Google Workspace sekolah atau NIS/NIP/username.</p>' +
+            '<p class="sub">Pilih portal Siswa/Staf atau Portal Orang Tua (NISN & Tanggal Lahir).</p>' +
+            '<div class="tabs" style="margin-bottom:12px">' +
+              '<button type="button" class="tab-btn active" data-ltab="staf">Siswa & Staf</button>' +
+              '<button type="button" class="tab-btn" data-ltab="ortu">Orang Tua / Wali</button>' +
+            '</div>' +
             (demo ? '<div class="demo-banner">⚡ Mode Demo Interaktif Aktif — URL GAS belum diisi di <code>js/config.js</code>. Klik salah satu peran di bawah untuk langsung mencoba semua fitur!</div>' +
               '<div class="demo-roles">' + (window.DEMO_USERS || []).map(function (u) {
                 return '<button type="button" class="demo-role-btn" data-demo="' + esc(u.id) + '">' + esc(u.label) + '</button>';
               }).join('') + '</div><div class="divider-txt">atau masuk manual</div>' : '') +
-            '<div id="gBtnWrap" style="display:flex;justify-content:center"></div>' +
-            '<form id="fLogin">' +
-              '<div class="field"><label for="lgUser">NIS / NIP / Username</label><input id="lgUser" name="username" autocomplete="username" placeholder="Contoh: operator / NIS / NIP" required></div>' +
-              '<div class="field"><label for="lgPass">Kata Sandi</label><input id="lgPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required></div>' +
-              '<button class="btn primary" style="width:100%" type="submit" id="btnLoginSubmit">Masuk Sekarang</button>' +
-            '</form>' +
+            '<div id="loginBoxStaf">' +
+              '<div id="gBtnWrap" style="display:flex;justify-content:center"></div>' +
+              '<form id="fLogin">' +
+                '<div class="field"><label for="lgUser">NIS / NIP / Username</label><input id="lgUser" name="username" autocomplete="username" placeholder="Contoh: operator / NIS / NIP" required></div>' +
+                '<div class="field"><label for="lgPass">Kata Sandi</label><input id="lgPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required></div>' +
+                '<button class="btn primary" style="width:100%" type="submit" id="btnLoginSubmit">Masuk Sekarang</button>' +
+              '</form>' +
+            '</div>' +
+            '<div id="loginBoxOrtu" hidden>' +
+              '<form id="fLoginOrtu">' +
+                '<div class="field"><label for="lgNisn">NISN / NIS Putra-Putri</label><input id="lgNisn" name="nisn" placeholder="Contoh: 0091234501" required></div>' +
+                '<div class="field"><label for="lgTgl">Tanggal Lahir Siswa</label><input id="lgTgl" name="tgl_lahir" type="date" required></div>' +
+                '<button class="btn primary" style="width:100%" type="submit">Masuk Portal Orang Tua</button>' +
+              '</form>' +
+            '</div>' +
             '<p style="font-size:0.78rem;color:var(--muted);margin:0;text-align:center">Akun darurat Operator hanya untuk kondisi pemulihan. Data rahasia dilindungi Script Properties.</p>' +
           '</section>' +
         '</div>' +
@@ -79,11 +92,29 @@
       };
     });
 
+    // Tab Login Siswa/Staf vs Orang Tua
+    root.querySelectorAll('[data-ltab]').forEach(function (tb) {
+      tb.onclick = function () {
+        root.querySelectorAll('[data-ltab]').forEach(function (x) { x.classList.remove('active'); });
+        tb.classList.add('active');
+        var isOrtu = tb.getAttribute('data-ltab') === 'ortu';
+        root.querySelector('#loginBoxStaf').hidden = isOrtu;
+        root.querySelector('#loginBoxOrtu').hidden = !isOrtu;
+      };
+    });
+
     // Submit form lokal
     document.getElementById('fLogin').onsubmit = function (e) {
       e.preventDefault();
       var fd = new FormData(e.target);
       masukDengan({ action: 'auth.login', payload: { username: fd.get('username'), password: fd.get('password') } });
+    };
+
+    // Submit form Portal Orang Tua (NISN + Tanggal Lahir Siswa)
+    document.getElementById('fLoginOrtu').onsubmit = function (e) {
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      masukDengan({ action: 'auth.loginOrtu', payload: { nisn: fd.get('nisn'), tgl_lahir: fd.get('tgl_lahir') } });
     };
   }
 

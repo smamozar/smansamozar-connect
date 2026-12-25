@@ -29,7 +29,8 @@ window.IKON_PATHS = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   smartphone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
-  arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>'
 };
 
 window.ikon = function (nama, ukuran) {

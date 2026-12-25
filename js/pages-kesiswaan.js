@@ -120,29 +120,60 @@
           }
 
           if (stTab === 'tl' && canTl) {
-            var canUpdateTl = Sesi.punyaPeran(['guru_bk', 'tim_tatib']);
-            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Status</th><th>Catatan</th>' + (canUpdateTl ? '<th>Aksi</th>' : '') + '</tr></thead><tbody>' +
+            var canUpdateTl = Sesi.punyaPeran(['guru_bk', 'tim_tatib', 'operator', 'admin']);
+            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Status</th><th>Surat SP</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>' +
               (tl.length ? tl.map(function (t) {
-                return '<tr><td>' + UI.tglIndo(t.tanggal) + '</td><td><b>' + esc(t.siswa_nama) + '</b></td><td>' + esc(t.kelas_nama) + '</td><td><span class="badge ' + (t.status === 'Selesai' ? 'ok' : 'warn') + '">' + esc(t.status) + '</span></td><td>' + esc(t.catatan) + '</td>' +
-                  (canUpdateTl ? '<td><button class="btn sm soft" data-tl="' + esc(t.id) + '">Perbarui</button></td>' : '') + '</tr>';
-              }).join('') : '<tr><td colspan="6" class="empty-state">Tidak ada kasus tindak lanjut aktif.</td></tr>') +
+                var sp = t.surat_sp && t.surat_sp !== '-' ? '<span class="badge bad">' + esc(t.surat_sp) + '</span>' : '<span class="badge gray">-</span>';
+                return '<tr><td>' + UI.tglIndo(t.tanggal) + '</td><td><b>' + esc(t.siswa_nama) + '</b></td><td>' + esc(t.kelas_nama) + '</td><td><span class="badge ' + (t.status === 'Selesai' ? 'ok' : 'warn') + '">' + esc(t.status) + '</span></td><td>' + sp + '</td><td>' + esc(t.catatan) + '</td>' +
+                  '<td><div class="row">' +
+                    (canUpdateTl ? '<button class="btn sm soft" data-tl="' + esc(t.id) + '">Perbarui</button>' : '') +
+                    '<button class="btn sm" data-bap="' + esc(t.id) + '">Cetak BAP/SP</button>' +
+                  '</div></td></tr>';
+              }).join('') : '<tr><td colspan="7" class="empty-state">Tidak ada kasus tindak lanjut aktif.</td></tr>') +
             '</tbody></table></div></div>';
             body.addEventListener('click', function (ev) {
-              var b = ev.target.closest('[data-tl]'); if (!b) return;
-              UI.modal('Perbarui Tindak Lanjut Tatib', '<form id="fTl">' +
-                '<input type="hidden" name="id" value="' + esc(b.getAttribute('data-tl')) + '">' +
-                '<div class="field"><label>Status</label><select name="status"><option>Baru</option><option>Diproses</option><option>Orang tua dipanggil</option><option>Selesai</option></select></div>' +
-                '<div class="field"><label>Catatan Penanganan</label><textarea name="catatan" required></textarea></div>' +
-                '<button class="btn primary" type="submit">Simpan</button></form>', {
-                onOpen: function (m, tutup) {
-                  m.querySelector('#fTl').onsubmit = function (e) {
-                    e.preventDefault();
-                    T('tatib.update', Object.fromEntries(new FormData(e.target))).then(function (r) {
-                      UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
-                    }).catch(function (er) { UI.toast(er.message, 'bad'); });
-                  };
-                }
-              });
+              var b = ev.target.closest('[data-tl]');
+              if (b) {
+                var cur = tl.filter(function (x) { return x.id === b.getAttribute('data-tl'); })[0] || {};
+                UI.modal('Perbarui Tindak Lanjut & Surat Peringatan', '<form id="fTl">' +
+                  '<input type="hidden" name="id" value="' + esc(cur.id) + '">' +
+                  '<div class="grid-2"><div class="field"><label>Status</label><select name="status"><option>Baru</option><option>Diproses</option><option>Orang tua dipanggil</option><option>Selesai</option></select></div>' +
+                  '<div class="field"><label>Terbitkan Surat Peringatan</label><select name="surat_sp"><option value="-">Tanpa SP</option><option value="SP-1">SP-1 (Peringatan 1)</option><option value="SP-2">SP-2 (Peringatan 2)</option><option value="SP-3">SP-3 (Panggilan Orang Tua)</option></select></div></div>' +
+                  '<div class="field"><label>Nomor Surat (opsional)</label><input name="nomor_surat" value="' + esc(cur.nomor_surat || '') + '" placeholder="Contoh: 421.3/102/BK/2026"></div>' +
+                  '<div class="field"><label>Catatan Penanganan / BAP</label><textarea name="catatan" required>' + esc(cur.catatan || '') + '</textarea></div>' +
+                  '<button class="btn primary" type="submit">Simpan & Notifikasi WA (jika SP)</button></form>', {
+                  onOpen: function (m, tutup) {
+                    m.querySelector('#fTl').onsubmit = function (e) {
+                      e.preventDefault();
+                      T('tatib.update', Object.fromEntries(new FormData(e.target))).then(function (r) {
+                        UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
+                      }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                    };
+                  }
+                });
+                return;
+              }
+              var bp = ev.target.closest('[data-bap]');
+              if (bp) {
+                var item = tl.filter(function (x) { return x.id === bp.getAttribute('data-bap'); })[0];
+                if (!item) return;
+                var st = (Sesi.boot && Sesi.boot.settingsPublik) || {};
+                var kop = String(st.RAPOR_KOP || 'SMAN 1 MOJOSARI').replace(/\n/g, '<br>');
+                var judul = (item.surat_sp && item.surat_sp !== '-') ? ('SURAT PERINGATAN (' + item.surat_sp + ')') : 'BERITA ACARA PEMBINAAN (BAP)';
+                UI.modal('Pratinjau Cetak ' + judul,
+                  '<div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff">' +
+                    '<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px"><b>' + kop + '</b></div>' +
+                    '<h3 style="text-align:center;margin:0 0 4px">' + esc(judul) + '</h3>' +
+                    (item.nomor_surat ? '<p style="text-align:center;margin:0 0 14px;font-size:0.85rem">Nomor: ' + esc(item.nomor_surat) + '</p>' : '') +
+                    '<p>Yang bertanda tangan di bawah ini menerangkan bahwa siswa:</p>' +
+                    '<p><b>Nama:</b> ' + esc(item.siswa_nama) + '<br><b>Kelas:</b> ' + esc(item.kelas_nama) + '<br><b>Tanggal:</b> ' + UI.tglIndo(item.tanggal) + '<br><b>Status:</b> ' + esc(item.status) + '</p>' +
+                    '<p><b>Uraian / Tindak Lanjut:</b><br>' + esc(item.catatan) + '</p>' +
+                    '<div style="display:flex;justify-content:space-between;margin-top:28px;font-size:0.88rem"><div>Orang Tua/Wali,<br><br><br>( ........................ )</div><div>Guru BK / Tim Tatib,<br><br><br>( ' + esc(item.diubah_oleh || 'Petugas BK/Tatib') + ' )</div></div>' +
+                  '</div><div class="row no-print" style="margin-top:14px;justify-content:flex-end"><button class="btn primary" id="btnDoPrintBap">' + ikon('printer', 16) + ' Cetak Sekarang</button></div>', {
+                  wide: true,
+                  onOpen: function (m) { m.querySelector('#btnDoPrintBap').onclick = function () { window.print(); }; }
+                });
+              }
             });
           }
 
@@ -226,7 +257,7 @@
         var isBk = Sesi.punyaPeran(['guru_bk']);
         ctx.el.innerHTML =
           '<div class="page-h"><div><h1>Ruang Konseling & Program BK</h1><p>Tersimpan pada spreadsheet BK terpisah. Hanya Guru BK dan Kepala Sekolah yang dapat membuka.</p></div>' +
-            (isBk ? '<button class="btn primary" id="btnAddKsl">' + ikon('plus', 18) + ' Catatan Konseling</button>' : '') +
+            (isBk ? '<div class="row"><button class="btn soft" id="btnAddPrg">' + ikon('plus', 18) + ' Minat Bakat / ABK</button><button class="btn primary" id="btnAddKsl">' + ikon('plus', 18) + ' Catatan Konseling</button></div>' : '') +
           '</div>' +
           '<div class="alert warn">Data konseling dan siswa berkebutuhan khusus bersifat rahasia (mengacu UU 27/2022 PDP). Operator & Admin tidak memiliki akses lewat aplikasi.</div>' +
           '<div class="grid-2">' +
@@ -243,6 +274,24 @@
             '</div>' +
           '</div>';
         ctx.nanti(function (root) {
+          var bp = root.querySelector('#btnAddPrg');
+          if (bp) bp.onclick = function () {
+            UI.modal('Tambah Program Bakat Minat / ABK', '<form id="fPrg">' +
+              '<div class="grid-2"><div class="field"><label>Siswa</label><select name="siswa_id">' + siswa.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Jenis Program</label><select name="jenis"><option value="bakat_minat">Asesmen Bakat & Minat</option><option value="berkebutuhan_khusus">Pendampingan ABK</option></select></div></div>' +
+              '<div class="field"><label>Rencana / Pemetaan Minat Karier</label><input name="rencana" required placeholder="Contoh: Pengayaan Olimpiade / Peminatan Teknik"></div>' +
+              '<div class="field"><label>Kegiatan & Perkembangan</label><textarea name="perkembangan" placeholder="Catatan progres siswa"></textarea></div>' +
+              '<button class="btn primary" type="submit">Simpan Program BK</button></form>', {
+              onOpen: function (m, tutup) {
+                m.querySelector('#fPrg').onsubmit = function (e) {
+                  e.preventDefault();
+                  T('bk.programSave', Object.fromEntries(new FormData(e.target))).then(function (r) {
+                    UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
+                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+              }
+            });
+          };
           var b = root.querySelector('#btnAddKsl');
           if (b) b.onclick = function () {
             UI.modal('Tambah Catatan Konseling (Rahasia)', '<form id="fKsl">' +

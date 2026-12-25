@@ -51,28 +51,71 @@
   // 2. PRESENSI & JURNAL (< 2 menit per kelas, default semua Hadir!)
   Router.daftar('presensi', {
     judul: 'Presensi & Jurnal',
-    muat: function () { return [['presensi.list', {}], ['kelas.list', {}], ['mapel.list', {}]]; },
+    muat: function () { return [['presensi.list', {}], ['jurnal.list', {}], ['kelas.list', {}], ['mapel.list', {}]]; },
     render: function (ctx) {
-      return Promise.all([Q('presensi.list', {}), Q('kelas.list', {}), Q('mapel.list', {})]).then(function (h) {
+      var tab = (window.HST.presTab = window.HST.presTab || 'presensi');
+      return Promise.all([Q('presensi.list', {}), Q('jurnal.list', {}), Q('kelas.list', {}), Q('mapel.list', {})]).then(function (h) {
         if (ctx.basi()) return;
-        var list = h[0] || [], kelas = h[1] || [], mapel = h[2] || [];
+        var list = h[0] || [], jurnals = h[1] || [], kelas = h[2] || [], mapel = h[3] || [];
         var canInput = Sesi.punyaPeran(['operator', 'admin', 'guru_mapel', 'wali_kelas']);
+        var canSupervisi = Sesi.punyaPeran(['operator', 'admin', 'kepsek']);
+        var showJurnal = !Sesi.punyaPeran(['siswa', 'ortu']);
 
         ctx.el.innerHTML =
           '<div class="page-h"><div><h1>Presensi & Jurnal Mengajar</h1><p>Semua siswa otomatis Hadir — cukup ubah siswa yang Sakit, Izin, Alfa, atau Dispensasi.</p></div>' +
-            (canInput ? '<button class="btn primary" id="btnIsiPres">' + ikon('plus', 18) + ' Isi Presensi & Jurnal</button>' : '') +
+            '<div class="row">' +
+              (showJurnal && tab === 'jurnal' ? '<button class="btn soft" id="btnPrintJrn">' + ikon('printer', 16) + ' Cetak Rekap Agenda</button>' : '') +
+              (canInput ? '<button class="btn primary" id="btnIsiPres">' + ikon('plus', 18) + ' Isi Presensi & Jurnal</button>' : '') +
+            '</div>' +
           '</div>' +
-          '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Status / Tidak Hadir</th><th>Jurnal</th></tr></thead><tbody>' +
-            (list.length ? list.map(function (s) {
-              var th = s.tidak_hadir || [];
-              var statusTxt = s.status_siswa
-                ? '<span class="badge ' + (s.status_siswa === 'Hadir' ? 'hadir' : 'alfa') + '">' + esc(s.status_siswa) + '</span>'
-                : (th.length ? th.map(function (x) { return '<span class="badge ' + (x.status === 'Alfa' ? 'alfa' : 'izin') + '">' + esc((x.nama || x.siswa_id) + ': ' + x.status) + '</span>'; }).join(' ') : '<span class="badge hadir">Semua Hadir</span>');
-              return '<tr><td>' + UI.tglIndo(s.tanggal) + '</td><td>' + esc(s.jam_ke) + '</td><td><b>' + esc(s.kelas_nama) + '</b></td><td>' + esc(s.mapel_nama) + '</td><td>' + statusTxt + '</td><td>' + (s.jurnal ? esc(s.jurnal.materi) : '<span class="badge gray">Belum diisi</span>') + '</td></tr>';
-            }).join('') : '<tr><td colspan="6" class="empty-state">Belum ada sesi presensi tercatat.</td></tr>') +
-          '</tbody></table></div></div>';
+          (showJurnal ? '<div class="tabs no-print">' +
+            '<button class="tab-btn ' + (tab === 'presensi' ? 'active' : '') + '" data-tab="presensi">Sesi Presensi (' + list.length + ')</button>' +
+            '<button class="tab-btn ' + (tab === 'jurnal' ? 'active' : '') + '" data-tab="jurnal">Agenda & Verifikasi Jurnal (' + jurnals.length + ')</button>' +
+          '</div>' : '') +
+          '<div id="presBody"></div>';
 
         ctx.nanti(function (root) {
+          root.querySelectorAll('.tab-btn').forEach(function (tb) {
+            tb.onclick = function () { window.HST.presTab = tb.getAttribute('data-tab'); Router.tampilkan('muatUlang'); };
+          });
+          var body = root.querySelector('#presBody');
+
+          if (!showJurnal || tab === 'presensi') {
+            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Status / Tidak Hadir</th><th>Jurnal</th></tr></thead><tbody>' +
+              (list.length ? list.map(function (s) {
+                var th = s.tidak_hadir || [];
+                var statusTxt = s.status_siswa
+                  ? '<span class="badge ' + (s.status_siswa === 'Hadir' ? 'hadir' : 'alfa') + '">' + esc(s.status_siswa) + '</span>'
+                  : (th.length ? th.map(function (x) { return '<span class="badge ' + (x.status === 'Alfa' ? 'alfa' : 'izin') + '">' + esc((x.nama || x.siswa_id) + ': ' + x.status) + '</span>'; }).join(' ') : '<span class="badge hadir">Semua Hadir</span>');
+                return '<tr><td>' + UI.tglIndo(s.tanggal) + '</td><td>' + esc(s.jam_ke) + '</td><td><b>' + esc(s.kelas_nama) + '</b></td><td>' + esc(s.mapel_nama) + '</td><td>' + statusTxt + '</td><td>' + (s.jurnal ? esc(s.jurnal.materi) : '<span class="badge gray">Belum diisi</span>') + '</td></tr>';
+              }).join('') : '<tr><td colspan="6" class="empty-state">Belum ada sesi presensi tercatat.</td></tr>') +
+            '</tbody></table></div></div>';
+          } else {
+            var st = (Sesi.boot && Sesi.boot.settingsPublik) || {};
+            var kop = String(st.RAPOR_KOP || 'SMAN 1 MOJOSARI').replace(/\n/g, '<br>');
+            body.innerHTML = '<div class="card"><div class="print-only" style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px"><b>' + kop + '</b><div style="margin-top:6px;font-size:1.05rem"><b>BUKU AGENDA & REKAPITULASI JURNAL MENGAJAR GURU</b></div></div>' +
+              '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Jam</th><th>Kelas & Mapel</th><th>Guru</th><th>Materi & Capaian</th><th>Presensi</th><th>Supervisi</th>' + (canSupervisi ? '<th class="no-print">Aksi</th>' : '') + '</tr></thead><tbody>' +
+              (jurnals.length ? jurnals.map(function (j) {
+                var sup = j.status_supervisi || 'Menunggu';
+                var supCls = sup === 'Terverifikasi' ? 'ok' : (sup === 'Perlu Revisi' ? 'bad' : 'warn');
+                return '<tr><td>' + UI.tglIndo(j.tanggal) + '</td><td>' + esc(j.jam_ke || '-') + '</td><td><b>' + esc(j.kelas_nama) + '</b><br><small>' + esc(j.mapel_nama) + '</small></td><td>' + esc(j.guru_nama) + '</td>' +
+                  '<td><b>' + esc(j.materi) + '</b>' + (j.capaian ? '<br><small style="color:var(--muted)">' + esc(j.capaian) + '</small>' : '') + '</td>' +
+                  '<td>' + (j.jumlah_tidak_hadir ? '<span class="badge warn">' + j.jumlah_tidak_hadir + ' Tidak Hadir</span>' : '<span class="badge hadir">100% Hadir</span>') + '</td>' +
+                  '<td><span class="badge ' + supCls + '">' + esc(sup) + '</span>' + (j.supervisor_nama ? '<br><small style="color:var(--muted)">' + esc(j.supervisor_nama) + '</small>' : '') + '</td>' +
+                  (canSupervisi ? '<td class="no-print">' + (sup !== 'Terverifikasi' ? '<button class="btn sm primary" data-verj="' + esc(j.id) + '" data-st="Terverifikasi">Verifikasi</button>' : '<span style="color:var(--muted);font-size:0.78rem">Disahkan</span>') + '</td>' : '') + '</tr>';
+              }).join('') : '<tr><td colspan="8" class="empty-state">Belum ada jurnal mengajar.</td></tr>') +
+            '</tbody></table></div></div>';
+
+            var bp = root.querySelector('#btnPrintJrn');
+            if (bp) bp.onclick = function () { window.print(); };
+            body.addEventListener('click', function (ev) {
+              var vb = ev.target.closest('[data-verj]');
+              if (!vb) return;
+              T('jurnal.verifikasi', { id: vb.getAttribute('data-verj'), status: vb.getAttribute('data-st') }).then(function (r) {
+                UI.toast(r.pesan, 'ok'); Router.muatUlang();
+              }).catch(function (er) { UI.toast(er.message, 'bad'); });
+            });
+          }
           var b = root.querySelector('#btnIsiPres');
           if (!b) return;
           b.onclick = function () {
@@ -85,6 +128,7 @@
               '<div id="prSiswaBox" class="alert info">Memuat daftar siswa…</div>' +
               '<div class="field"><label>Materi Jurnal Mengajar</label><input name="materi" placeholder="Contoh: Fungsi Kuadrat & Grafik"></div>' +
               '<div class="field"><label>Capaian / Catatan</label><textarea name="capaian" placeholder="Opsional: ringkasan ketercapaian pembelajaran"></textarea></div>' +
+              '<label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:0.88rem"><input type="checkbox" name="kirim_wa" value="1"> Kirim notifikasi WhatsApp ke Orang Tua jika ada siswa tidak hadir</label>' +
               '<button class="btn primary" type="submit">Simpan Presensi & Jurnal</button></form>', {
               wide: true,
               onOpen: function (m, tutup) {
@@ -121,6 +165,7 @@
                 m.querySelector('#fPres').onsubmit = function (e) {
                   e.preventDefault();
                   var fd = Object.fromEntries(new FormData(e.target));
+                  fd.kirim_wa = !!e.target.querySelector('[name="kirim_wa"]').checked;
                   fd.tidak_hadir = Object.keys(statusMap).filter(function (id) { return statusMap[id].status !== 'Hadir'; })
                     .map(function (id) { return { siswa_id: id, nama: statusMap[id].nama, status: statusMap[id].status }; });
                   T('presensi.save', fd).then(function (r) {

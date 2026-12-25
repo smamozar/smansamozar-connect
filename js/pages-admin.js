@@ -41,7 +41,7 @@
               UI.modal('Tambah Akun Pengguna', '<form id="fUsr">' +
                 '<div class="field"><label>Nama Lengkap</label><input name="nama" required></div>' +
                 '<div class="grid-2"><div class="field"><label>Sumber Akun</label><select name="sumber_akun"><option value="google">Google Workspace</option><option value="lokal">Akun Lokal</option><option value="keduanya">Keduanya</option></select></div>' +
-                '<div class="field"><label>Peran</label><select name="peran"><option value="guru_mapel">Guru Mapel</option><option value="wali_kelas">Wali Kelas</option><option value="guru_bk">Guru BK</option><option value="tim_tatib">Tim Tatib</option><option value="siswa">Siswa</option><option value="ortu">Orang Tua</option><option value="kepsek">Kepala Sekolah</option><option value="admin">Admin</option></select></div></div>' +
+                '<div class="field"><label>Peran</label><select name="peran"><option value="guru_mapel">Guru Mapel</option><option value="wali_kelas">Wali Kelas</option><option value="guru_bk">Guru BK</option><option value="tim_tatib">Tim Tatib</option><option value="bendahara">Bendahara</option><option value="staf">Staf TU / Pegawai</option><option value="siswa">Siswa</option><option value="ortu">Orang Tua</option><option value="calon_siswa">Calon Siswa (SPMB)</option><option value="vendor_kantin">Vendor Kantin</option><option value="kepsek">Kepala Sekolah</option><option value="admin">Admin TU</option></select></div></div>' +
                 '<div class="grid-2"><div class="field"><label>Email (@sman1mojosari.sch.id)</label><input name="email"></div><div class="field"><label>Username (lokal)</label><input name="username"></div></div>' +
                 '<div class="field"><label>Sandi Awal (khusus lokal, min 6)</label><input type="password" name="password"></div>' +
                 '<button class="btn primary" type="submit">Simpan Akun</button></form>', {
@@ -131,11 +131,12 @@
         isOp ? Q('sistem.rahasiaStatus', {}) : Promise.resolve(null)
       ]).then(function (h) {
         if (ctx.basi()) return;
-        var st = (h[0] && h[0].settings) || {}, logs = h[1] || [], rah = h[2];
+        var st = (h[0] && h[0].settings) || {}, daftarModul = (h[0] && h[0].daftarModul) || [], logs = h[1] || [], rah = h[2];
         ctx.el.innerHTML =
-          '<div class="page-h"><div><h1>Sistem, Keamanan & Migrasi</h1><p>Pengaturan bobot nilai/rapor, kunci layanan Script Properties, backup, audit log, dan migrasi database.</p></div></div>' +
+          '<div class="page-h"><div><h1>Sistem, Sakelar Modul & Keamanan</h1><p>Aktifkan/nonaktifkan modul sekolah, atur bobot rapor, kunci layanan Script Properties, backup, dan migrasi database.</p></div></div>' +
           '<div class="tabs">' +
             '<button class="tab-btn ' + (tab === 'rapor' ? 'active' : '') + '" data-tab="rapor">Bobot & Rapor</button>' +
+            '<button class="tab-btn ' + (tab === 'modul' ? 'active' : '') + '" data-tab="modul">Sakelar Modul (' + daftarModul.length + ')</button>' +
             (isOp ? '<button class="tab-btn ' + (tab === 'rahasia' ? 'active' : '') + '" data-tab="rahasia">Rahasia & Kunci</button>' : '') +
             (isOp ? '<button class="tab-btn ' + (tab === 'migrasi' ? 'active' : '') + '" data-tab="migrasi">Migrasi DB</button>' : '') +
             '<button class="tab-btn ' + (tab === 'log' ? 'active' : '') + '" data-tab="log">Log & Backup</button>' +
@@ -165,6 +166,37 @@
             };
             body.querySelector('#btnLockSem').onclick = function () {
               T('nilai.kunciSemester', { terkunci: true }).then(function (r) { UI.toast(r.pesan, 'ok'); }).catch(function (er) { UI.toast(er.message, 'bad'); });
+            };
+          }
+
+          if (tab === 'modul') {
+            var ma = {};
+            try { ma = JSON.parse(st.MODUL_AKTIF_JSON || '{}'); } catch (e) { }
+            var grups = [];
+            daftarModul.forEach(function (m) { if (grups.indexOf(m.grup) === -1) grups.push(m.grup); });
+            body.innerHTML = '<div class="alert info">Aktifkan atau nonaktifkan fitur sesuai kebutuhan sekolah. Perubahan akan langsung mengatur menu navigasi seluruh pengguna setelah disimpan.</div>' +
+              grups.map(function (g) {
+                var items = daftarModul.filter(function (m) { return m.grup === g; });
+                return '<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>' + esc(g) + '</h3><small>' + items.length + ' Modul</small></div>' +
+                  '<div class="grid-3">' + items.map(function (m) {
+                    var on = ma[m.key] !== undefined ? !!ma[m.key] : !!m.defaultAktif;
+                    return '<label style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:' + (on ? 'var(--bg)' : 'var(--surface)') + '">' +
+                      '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>' + esc(m.nama) + '</b><br><code style="font-size:0.74rem;color:var(--muted)">key: ' + esc(m.key) + '</code></div>' +
+                      '<input type="checkbox" data-mod="' + esc(m.key) + '" ' + (on ? 'checked' : '') + (m.kunciUtama ? ' disabled' : '') + ' style="width:20px;height:20px"></div>' +
+                      '<div style="font-size:0.8rem;color:var(--muted)">' + esc(m.deskripsi) + '</div>' +
+                      (m.butuh ? '<small style="color:var(--warn)">Membutuhkan: ' + esc(m.butuh) + '</small>' : '') +
+                    '</label>';
+                  }).join('') + '</div></div>';
+              }).join('') +
+              '<div class="row"><button class="btn primary" id="btnSaveModul">Simpan Sakelar Modul</button></div>';
+
+            body.querySelector('#btnSaveModul').onclick = function () {
+              var next = {};
+              body.querySelectorAll('[data-mod]').forEach(function (cb) { next[cb.getAttribute('data-mod')] = !!cb.checked; });
+              T('sistem.pengaturanSave', { settings: { MODUL_AKTIF_JSON: JSON.stringify(next) } }).then(function (r) {
+                UI.toast(r.pesan + ' Memuat ulang menu…', 'ok');
+                API.panggil('auth.boot', {}).then(function (b) { Sesi.terapkanBoot(b); location.reload(); });
+              }).catch(function (er) { UI.toast(er.message, 'bad'); });
             };
           }
 
@@ -212,6 +244,71 @@
             body.querySelector('#btnBackup').onclick = function () { T('sistem.backupCreate', {}).then(function (r) { UI.toast(r.pesan, 'ok'); }).catch(function (er) { UI.toast(er.message, 'bad'); }); };
             body.querySelector('#btnClrCache').onclick = function () { T('sistem.bersihkanCache', {}).then(function (r) { UI.toast(r.pesan, 'ok'); }).catch(function (er) { UI.toast(er.message, 'bad'); }); };
           }
+        });
+      });
+    }
+  });
+
+  // 3. WHATSAPP GATEWAY & BROADCAST (FONNTE)
+  Router.daftar('wagateway', {
+    judul: 'WhatsApp Gateway',
+    muat: function () { return [['wa.status', {}]]; },
+    render: function (ctx) {
+      return Q('wa.status', {}).then(function (w) {
+        if (ctx.basi()) return;
+        w = w || {};
+        ctx.el.innerHTML =
+          '<div class="page-h"><div><h1>WhatsApp Gateway (Fonnte)</h1><p>Notifikasi kehadiran siswa, surat SP BK/Tatib, dan broadcast pengumuman sekolah.</p></div>' +
+            '<span class="badge ' + (w.terhubung ? 'ok' : 'warn') + '">' + (w.terhubung ? 'Fonnte Terhubung (' + esc(w.tokenTersamar) + ')' : 'Token Belum Diisi') + '</span>' +
+          '</div>' +
+          (!w.terhubung ? '<div class="alert warn">Operator dapat mengisi <code>FONNTE_TOKEN</code> pada menu <b>Sistem, Modul & Rahasia &gt; Rahasia & Kunci</b>.</div>' : '') +
+          '<div class="stats-row" style="margin-bottom:14px">' +
+            '<div class="stat"><div class="lbl">Dalam Antrean</div><div class="val">' + (w.totalAntri || 0) + '</div></div>' +
+            '<div class="stat"><div class="lbl">Terkirim</div><div class="val">' + (w.totalTerkirim || 0) + '</div></div>' +
+            '<div class="stat"><div class="lbl">Gagal</div><div class="val">' + (w.totalGagal || 0) + '</div></div>' +
+          '</div>' +
+          '<div class="grid-2">' +
+            '<div class="card"><h3>Broadcast Pengumuman Massal</h3>' +
+              '<form id="fWaBc">' +
+                '<div class="field"><label>Target Penerima</label><select name="target"><option value="ortu">Orang Tua / Wali Siswa</option><option value="siswa">Siswa Aktif</option><option value="guru">Guru & Staf</option><option value="semua">Semua (Guru, Siswa & Ortu)</option></select></div>' +
+                '<div class="field"><label>Isi Pesan WhatsApp</label><textarea name="pesan" required placeholder="Yth. Bapak/Ibu Wali Murid SMAN 1 Mojosari..."></textarea></div>' +
+                '<div class="row"><button class="btn primary" type="submit">' + ikon('send', 16) + ' Masukkan Antrean Broadcast</button><button class="btn soft" type="button" id="btnWaKuras">Proses Antrean Sekarang</button></div>' +
+              '</form>' +
+            '</div>' +
+            '<div class="card"><h3>Uji Kirim Pesan (Test Gateway)</h3>' +
+              '<form id="fWaTest">' +
+                '<div class="field"><label>Nomor WhatsApp Tujuan</label><input name="target" placeholder="081234567890" required></div>' +
+                '<div class="field"><label>Pesan Uji Coba</label><textarea name="pesan" required>Uji coba koneksi WhatsApp Gateway SmansaMozar Connect berhasil.</textarea></div>' +
+                '<button class="btn soft" type="submit">Kirim Pesan Uji Coba</button>' +
+              '</form>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card" style="margin-top:14px"><div class="card-h"><h3>Riwayat & Antrean Pengiriman WA</h3></div>' +
+            '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tujuan</th><th>Subjek</th><th>Pesan</th><th>Status</th><th>Waktu</th></tr></thead><tbody>' +
+              ((w.riwayat || []).length ? w.riwayat.map(function (r) {
+                return '<tr><td><b>' + esc(r.tujuan) + '</b></td><td>' + esc(r.subjek || '-') + '</td><td style="font-size:0.82rem">' + esc((r.pesan || '').slice(0, 80)) + '</td><td><span class="badge ' + (r.status === 'Terkirim' ? 'ok' : (r.status === 'Gagal' ? 'bad' : 'warn')) + '">' + esc(r.status) + '</span></td><td>' + esc(r.terkirim || r.dibuat || '-') + '</td></tr>';
+              }).join('') : '<tr><td colspan="5" class="empty-state">Belum ada riwayat pengiriman WhatsApp.</td></tr>') +
+            '</tbody></table></div></div>';
+
+        ctx.nanti(function (root) {
+          root.querySelector('#fWaBc').onsubmit = function (e) {
+            e.preventDefault();
+            T('wa.broadcast', Object.fromEntries(new FormData(e.target))).then(function (r) {
+              UI.toast(r.pesan, 'ok'); Router.muatUlang();
+            }).catch(function (er) { UI.toast(er.message, 'bad'); });
+          };
+          root.querySelector('#fWaTest').onsubmit = function (e) {
+            e.preventDefault();
+            T('wa.testKirim', Object.fromEntries(new FormData(e.target))).then(function (r) {
+              UI.toast(r.pesan, 'ok'); Router.muatUlang();
+            }).catch(function (er) { UI.toast(er.message, 'bad'); });
+          };
+          root.querySelector('#btnWaKuras').onclick = function () {
+            API.panggil('notif.kuras', {}).then(function (r) {
+              UI.toast('Antrean diproses: ' + (r.diproses || 0) + ' pesan terkirim.', 'ok');
+              Router.muatUlang();
+            }).catch(function (er) { UI.toast(er.message, 'bad'); });
+          };
         });
       });
     }
