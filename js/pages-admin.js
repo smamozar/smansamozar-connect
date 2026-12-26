@@ -132,6 +132,28 @@
       ]).then(function (h) {
         if (ctx.basi()) return;
         var st = (h[0] && h[0].settings) || {}, daftarModul = (h[0] && h[0].daftarModul) || [], logs = h[1] || [], rah = h[2];
+        var backendLama = !daftarModul.length;
+        if (backendLama) {
+          daftarModul = [
+            { key: 'siakad', nama: 'SIAKAD (Akademik)', grup: 'Akademik & Utama', deskripsi: 'Manajemen data akademik, kelas, mapel, jadwal pelajaran, nilai & rapor.', defaultAktif: true, kunciUtama: true },
+            { key: 'lms', nama: 'LMS & E-Learning', grup: 'Pembelajaran & Ujian', deskripsi: 'Materi pembelajaran, tugas siswa, kuis & gamifikasi.', butuh: 'siakad', defaultAktif: true },
+            { key: 'cbt', nama: 'CBT (Ujian Online)', grup: 'Pembelajaran & Ujian', deskripsi: 'Computer Based Test, bank soal, ujian online & remedial.', butuh: 'siakad', defaultAktif: true },
+            { key: 'attendance', nama: 'Presensi & Kehadiran Digital', grup: 'Operasional & Layanan', deskripsi: 'Presensi harian, jurnal mengajar, rekap agenda & izin.', butuh: 'siakad', defaultAktif: true },
+            { key: 'bk', nama: 'Bimbingan Konseling & Poin', grup: 'Kesiswaan & SDM', deskripsi: 'Konseling rahasia, pelanggaran, SP 1-3 & minat bakat.', butuh: 'siakad', defaultAktif: true },
+            { key: 'extracurricular', nama: 'Ekstrakurikuler & Projek', grup: 'Operasional & Layanan', deskripsi: 'Manajemen klub ekskul, pembina, projek P5 & prestasi.', butuh: 'siakad', defaultAktif: true },
+            { key: 'wagateway', nama: 'WhatsApp Gateway & Broadcast', grup: 'Operasional & Layanan', deskripsi: 'Notifikasi otomatis presensi, SP & broadcast WhatsApp.', defaultAktif: true },
+            { key: 'tahfidz', nama: 'Hafalan & Tahfidz Al-Qur\'an', grup: 'Keagamaan & Tahfidz', deskripsi: 'Setoran harian (ziyadah & muroja\'ah) dan capaian juz.', butuh: 'siakad', defaultAktif: false },
+            { key: 'library', nama: 'Perpustakaan & E-Book', grup: 'Pembelajaran & Ujian', deskripsi: 'Katalog buku fisik, peminjaman & pembaca E-Book PDF.', defaultAktif: false },
+            { key: 'sarpras', nama: 'Sarana & Prasarana (Sarpras)', grup: 'Operasional & Layanan', deskripsi: 'Inventaris aset QR, mutasi & maintenance.', defaultAktif: false },
+            { key: 'spmb', nama: 'SPMB (Pendaftaran Siswa Baru)', grup: 'Operasional & Layanan', deskripsi: 'Portal pendaftaran calon siswa baru online.', defaultAktif: false },
+            { key: 'content', nama: 'CMS Website & Berita Sekolah', grup: 'Operasional & Layanan', deskripsi: 'Berita/artikel, pengumuman & profil publik.', defaultAktif: true },
+            { key: 'financial', nama: 'Keuangan & SPP Sekolah', grup: 'Keuangan & SDM', deskripsi: 'Tagihan SPP, kasir pembayaran & laporan keuangan.', defaultAktif: false },
+            { key: 'canteen', nama: 'E-Kantin & POS Kasir', grup: 'Operasional & Layanan', deskripsi: 'Kasir digital kantin & saldo e-wallet siswa.', defaultAktif: false },
+            { key: 'payroll', nama: 'Penggajian & Payroll Guru/Staf', grup: 'Keuangan & SDM', deskripsi: 'Struktur gaji, potongan & slip gaji QR.', defaultAktif: false },
+            { key: 'student_pin', nama: 'PIN Keamanan Siswa', grup: 'Keamanan & Sistem', deskripsi: 'Otentikasi PIN 6-digit transaksi siswa.', defaultAktif: false },
+            { key: 'pwa', nama: 'Aplikasi Web PWA', grup: 'Operasional & Layanan', deskripsi: 'Aplikasi mobile web Android/iOS/Desktop.', defaultAktif: true }
+          ];
+        }
         ctx.el.innerHTML =
           '<div class="page-h"><div><h1>Sistem, Sakelar Modul & Keamanan</h1><p>Aktifkan/nonaktifkan modul sekolah, atur bobot rapor, kunci layanan Script Properties, backup, dan migrasi database.</p></div></div>' +
           '<div class="tabs">' +
@@ -174,7 +196,8 @@
             try { ma = JSON.parse(st.MODUL_AKTIF_JSON || '{}'); } catch (e) { }
             var grups = [];
             daftarModul.forEach(function (m) { if (grups.indexOf(m.grup) === -1) grups.push(m.grup); });
-            body.innerHTML = '<div class="alert info">Aktifkan atau nonaktifkan fitur sesuai kebutuhan sekolah. Perubahan akan langsung mengatur menu navigasi seluruh pengguna setelah disimpan.</div>' +
+            body.innerHTML = (backendLama ? '<div class="alert warn"><b>Perhatian:</b> Backend GAS masih mengembalikan respons versi lama (atau cache server belum dibersihkan). Pastikan di Google Apps Script sudah klik <b>Deploy &gt; Manage deployments &gt; Edit &gt; Version: New version &gt; Deploy</b>, lalu klik <b>Bersihkan Cache Server</b> di tab Log &amp; Backup dan Logout/Login ulang.</div>' : '') +
+              '<div class="alert info">Aktifkan atau nonaktifkan fitur sesuai kebutuhan sekolah. Perubahan akan langsung mengatur menu navigasi seluruh pengguna setelah disimpan.</div>' +
               grups.map(function (g) {
                 var items = daftarModul.filter(function (m) { return m.grup === g; });
                 return '<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>' + esc(g) + '</h3><small>' + items.length + ' Modul</small></div>' +
