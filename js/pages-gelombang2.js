@@ -100,15 +100,24 @@
           var body = root.querySelector('#perpusBody');
 
           if (tab === 'katalog') {
-            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Judul Buku</th><th>Penulis / Penerbit</th><th>Kategori</th><th>Stok Fisik</th><th>E-Book</th></tr></thead><tbody>' +
-              (buku.length ? buku.map(function (b) {
-                return '<tr><td><b>' + esc(b.judul) + '</b><br><small style="color:var(--muted)">ISBN: ' + esc(b.isbn || '-') + '</small></td>' +
-                  '<td>' + esc(b.penulis) + '<br><small style="color:var(--muted)">' + esc(b.penerbit || '-') + '</small></td>' +
-                  '<td><span class="badge info">' + esc(b.kategori) + '</span></td>' +
-                  '<td><span class="badge ' + (Number(b.stok_tersedia) > 0 ? 'ok' : 'bad') + '">' + esc(b.stok_tersedia) + ' / ' + esc(b.stok_total) + ' tersedia</span></td>' +
-                  '<td>' + (b.ebook_url ? '<a class="btn sm soft" href="' + esc(b.ebook_url) + '" target="_blank" rel="noopener">Baca E-Book ↗</a>' : '<span class="badge gray">Buku Fisik</span>') + '</td></tr>';
-              }).join('') : '<tr><td colspan="5" class="empty-state">Belum ada koleksi buku.</td></tr>') +
-            '</tbody></table></div></div>';
+            body.innerHTML = buku.length ? '<div class="buku-grid">' + buku.map(function (b) {
+              var thumbHtml = b.thumbnail_url
+                ? '<img src="' + esc(b.thumbnail_url) + '" alt="Sampul ' + esc(b.judul) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">' +
+                  '<div class="buku-thumb-ph" style="display:none">' + ikon('book-open', 36) + '<span>' + esc(b.judul) + '</span></div>'
+                : '<div class="buku-thumb-ph">' + ikon('book-open', 36) + '<span>' + esc(b.judul) + '</span></div>';
+              return '<article class="buku-card">' +
+                '<div class="buku-thumb">' + thumbHtml + '</div>' +
+                '<div class="buku-body">' +
+                  '<span class="badge info" style="width:fit-content">' + esc(b.kategori) + '</span>' +
+                  '<b>' + esc(b.judul) + '</b>' +
+                  '<small style="color:var(--muted)">' + esc(b.penulis) + (b.penerbit && b.penerbit !== '-' ? ' · ' + esc(b.penerbit) : '') + '</small>' +
+                  '<div class="buku-foot">' +
+                    '<span class="badge ' + (Number(b.stok_tersedia) > 0 ? 'ok' : 'bad') + '">' + esc(b.stok_tersedia) + '/' + esc(b.stok_total) + '</span>' +
+                    (b.ebook_url ? '<a class="btn sm primary" href="' + esc(b.ebook_url) + '" target="_blank" rel="noopener">Baca PDF ↗</a>' : '<span class="badge gray">Fisik</span>') +
+                  '</div>' +
+                '</div>' +
+              '</article>';
+            }).join('') + '</div>' : '<div class="card empty-state">Belum ada koleksi buku.</div>';
           } else {
             body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Buku</th><th>Peminjam</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th>' + (isStaff ? '<th>Aksi</th>' : '') + '</tr></thead><tbody>' +
               (pinjam.length ? pinjam.map(function (pj) {
@@ -129,7 +138,8 @@
               '<div class="field"><label>Judul Buku</label><input name="judul" required></div>' +
               '<div class="grid-2"><div class="field"><label>Penulis</label><input name="penulis" required></div><div class="field"><label>Penerbit</label><input name="penerbit"></div></div>' +
               '<div class="grid-3"><div class="field"><label>ISBN</label><input name="isbn"></div><div class="field"><label>Kategori</label><select name="kategori"><option>Pelajaran</option><option>Fiksi</option><option>Sains & Teknologi</option><option>Agama</option><option>Referensi</option></select></div><div class="field"><label>Stok Fisik</label><input type="number" min="0" name="stok_total" value="5"></div></div>' +
-              '<div class="field"><label>Tautan PDF E-Book / Google Drive (opsional)</label><input name="ebook_url" placeholder="https://drive.google.com/..."></div>' +
+              '<div class="field"><label>Tautan PDF E-Book / Google Drive (Thumbnail Hal. 1 Otomatis)</label><input name="ebook_url" id="inEbookUrl" placeholder="https://drive.google.com/file/d/.../view"></div>' +
+              '<div class="field"><label>URL Thumbnail Kustom (opsional — kosongkan untuk otomatis dari Drive)</label><input name="thumbnail_url" placeholder="Otomatis terisi dari halaman 1 PDF Google Drive"></div>' +
               '<button class="btn primary" type="submit">Simpan Koleksi</button></form>', {
               onOpen: function (m, tutup) {
                 m.querySelector('#fBuku').onsubmit = function (e) {

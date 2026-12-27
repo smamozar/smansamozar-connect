@@ -89,7 +89,7 @@
         Q('poin.list', {}),
         Q('poin.kategoriList', {}),
         canTl ? Q('tatib.list', {}) : Promise.resolve([]),
-        canRecord ? Q('siswa.list', {}) : Promise.resolve([])
+        canRecord ? Q('siswa.list', { untukTatib: true }) : Promise.resolve([])
       ]).then(function (h) {
         if (ctx.basi()) return;
         var list = h[0] || [], kat = h[1] || [], tl = h[2] || [], siswa = h[3] || [];
@@ -111,11 +111,11 @@
           var body = root.querySelector('#poinBody');
 
           if (stTab === 'riwayat') {
-            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Jenis</th><th>Kategori</th><th>Poin</th></tr></thead><tbody>' +
+            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Jenis</th><th>Kategori</th><th>Poin</th><th>Pencatat</th></tr></thead><tbody>' +
               (list.length ? list.map(function (p) {
                 return '<tr><td>' + UI.tglIndo(p.tanggal) + '</td><td><b>' + esc(p.siswa_nama) + '</b></td><td>' + esc(p.kelas_nama) + '</td>' +
-                  '<td><span class="badge ' + (p.jenis === 'prestasi' ? 'ok' : 'bad') + '">' + esc(p.jenis) + '</span></td><td>' + esc(p.nama_kategori) + '</td><td><b>' + (p.jenis === 'prestasi' ? '+' : '-') + esc(p.bobot) + '</b></td></tr>';
-              }).join('') : '<tr><td colspan="6" class="empty-state">Belum ada catatan poin.</td></tr>') +
+                  '<td><span class="badge ' + (p.jenis === 'prestasi' ? 'ok' : 'bad') + '">' + esc(p.jenis) + '</span></td><td>' + esc(p.nama_kategori) + '</td><td><b>' + (p.jenis === 'prestasi' ? '+' : '-') + esc(p.bobot) + '</b></td><td>' + esc(p.pencatat_nama || p.pencatat_id || '-') + '</td></tr>';
+              }).join('') : '<tr><td colspan="7" class="empty-state">Belum ada catatan poin.</td></tr>') +
             '</tbody></table></div></div>';
           }
 

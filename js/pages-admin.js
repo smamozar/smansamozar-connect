@@ -17,12 +17,13 @@
         if (ctx.basi()) return;
         var users = h[0] || [], tgs = h[1] || [], guru = h[2] || [], kelas = h[3] || [], mapel = h[4] || [];
         ctx.el.innerHTML =
-          '<div class="page-h"><div><h1>Pengguna & Penugasan</h1><p>Kelola akun Google Workspace/Lokal, penugasan guru, data induk, dan impor Excel/CSV.</p></div></div>' +
+          '<div class="page-h"><div><h1>Pengguna & Penugasan</h1><p>Kelola akun Google Workspace/Lokal, matriks penugasan guru, wali kelas, dan impor CSV/Excel.</p></div></div>' +
           '<div class="tabs">' +
             '<button class="tab-btn ' + (tab === 'user' ? 'active' : '') + '" data-tab="user">Akun (' + users.length + ')</button>' +
             '<button class="tab-btn ' + (tab === 'penugasan' ? 'active' : '') + '" data-tab="penugasan">Penugasan (' + tgs.length + ')</button>' +
+            '<button class="tab-btn ' + (tab === 'wali' ? 'active' : '') + '" data-tab="wali">Wali Kelas (' + kelas.length + ')</button>' +
             '<button class="tab-btn ' + (tab === 'kelas' ? 'active' : '') + '" data-tab="kelas">Kelas & Mapel</button>' +
-            '<button class="tab-btn ' + (tab === 'impor' ? 'active' : '') + '" data-tab="impor">Impor CSV/Dapodik</button>' +
+            '<button class="tab-btn ' + (tab === 'impor' ? 'active' : '') + '" data-tab="impor">Impor Siswa/Guru</button>' +
           '</div><div id="mBody"></div>';
 
         ctx.nanti(function (root) {
@@ -32,18 +33,36 @@
           var body = root.querySelector('#mBody');
 
           if (tab === 'user') {
-            body.innerHTML = '<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" id="btnAddUsr">' + ikon('plus', 16) + ' Tambah Akun</button></div>' +
-              '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Email / Username</th><th>Sumber</th><th>Peran</th><th>Status</th></tr></thead><tbody>' +
-              users.map(function (u) {
-                return '<tr><td><b>' + esc(u.nama) + '</b></td><td>' + esc(u.email || u.username) + '</td><td><span class="badge info">' + esc(u.sumber_akun) + '</span></td><td>' + esc(u.peran) + '</td><td><span class="badge ' + (u.aktif === 'false' ? 'bad' : 'ok') + '">' + (u.aktif === 'false' ? 'Nonaktif' : 'Aktif') + '</span></td></tr>';
-              }).join('') + '</tbody></table></div></div>';
-            body.querySelector('#btnAddUsr').onclick = function () {
-              UI.modal('Tambah Akun Pengguna', '<form id="fUsr">' +
-                '<div class="field"><label>Nama Lengkap</label><input name="nama" required></div>' +
-                '<div class="grid-2"><div class="field"><label>Sumber Akun</label><select name="sumber_akun"><option value="google">Google Workspace</option><option value="lokal">Akun Lokal</option><option value="keduanya">Keduanya</option></select></div>' +
-                '<div class="field"><label>Peran</label><select name="peran"><option value="guru_mapel">Guru Mapel</option><option value="wali_kelas">Wali Kelas</option><option value="guru_bk">Guru BK</option><option value="tim_tatib">Tim Tatib</option><option value="bendahara">Bendahara</option><option value="staf">Staf TU / Pegawai</option><option value="siswa">Siswa</option><option value="ortu">Orang Tua</option><option value="calon_siswa">Calon Siswa (SPMB)</option><option value="vendor_kantin">Vendor Kantin</option><option value="kepsek">Kepala Sekolah</option><option value="admin">Admin TU</option></select></div></div>' +
-                '<div class="grid-2"><div class="field"><label>Email (@sman1mojosari.sch.id)</label><input name="email"></div><div class="field"><label>Username (lokal)</label><input name="username"></div></div>' +
-                '<div class="field"><label>Sandi Awal (khusus lokal, min 6)</label><input type="password" name="password"></div>' +
+            body.innerHTML =
+              '<div class="card">' +
+                '<div class="row" style="justify-content:space-between;margin-bottom:14px">' +
+                  '<div class="row">' +
+                    '<button class="btn primary" id="btnAddUsr">' + ikon('plus', 16) + ' Pengguna</button>' +
+                    '<label class="btn soft" style="margin:0">' + ikon('upload', 16) + ' Impor Akun (CSV)<input type="file" id="inImpUsr" accept=".csv,.txt" hidden></label>' +
+                    '<button class="btn sm" id="btnTplUsr">' + ikon('download', 15) + ' Template CSV</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div id="impUsrBox"></div>' +
+                '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Email / Username</th><th>Sumber</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+                users.map(function (u) {
+                  return '<tr><td><b>' + esc(u.nama) + '</b></td><td>' + esc(u.email || u.username) + '</td><td><span class="badge info">' + esc(u.sumber_akun) + '</span></td><td>' + esc(u.peran) + '</td>' +
+                    '<td><span class="badge ' + (u.aktif === 'false' ? 'bad' : 'ok') + '">' + (u.aktif === 'false' ? 'Nonaktif' : 'Aktif') + '</span></td>' +
+                    '<td><div class="row">' +
+                      '<button class="btn sm" title="Edit Akun" data-edusr="' + esc(u.id) + '">' + ikon('edit', 15) + '</button>' +
+                      '<button class="btn sm soft" title="Reset Password" data-rstusr="' + esc(u.id) + '">' + ikon('key', 15) + '</button>' +
+                      '<button class="btn sm" style="color:var(--logo-red)" title="Hapus Akun" data-delusr="' + esc(u.id) + '">' + ikon('trash', 15) + '</button>' +
+                    '</div></td></tr>';
+                }).join('') + '</tbody></table></div></div>';
+
+            var openUserModal = function (u) {
+              UI.modal(u ? 'Edit Akun: ' + u.nama : 'Tambah Akun Pengguna', '<form id="fUsr">' +
+                (u ? '<input type="hidden" name="id" value="' + esc(u.id) + '">' : '') +
+                '<div class="field"><label>Nama Lengkap</label><input name="nama" value="' + esc(u ? u.nama : '') + '" required></div>' +
+                '<div class="grid-2"><div class="field"><label>Sumber Akun</label><select name="sumber_akun"><option value="google" ' + (u && u.sumber_akun === 'google' ? 'selected' : '') + '>Google Workspace</option><option value="lokal" ' + (u && u.sumber_akun === 'lokal' ? 'selected' : '') + '>Akun Lokal</option><option value="keduanya" ' + (u && u.sumber_akun === 'keduanya' ? 'selected' : '') + '>Keduanya</option></select></div>' +
+                '<div class="field"><label>Peran (pisahkan koma jika ganda)</label><input name="peran" value="' + esc(u ? u.peran : 'guru_mapel') + '" placeholder="guru_mapel,wali_kelas" required></div></div>' +
+                '<div class="grid-2"><div class="field"><label>Email (@sman1mojosari.sch.id)</label><input name="email" value="' + esc(u ? u.email : '') + '"></div><div class="field"><label>Username (lokal)</label><input name="username" value="' + esc(u ? u.username : '') + '"></div></div>' +
+                '<div class="grid-2"><div class="field"><label>' + (u ? 'Sandi Baru (kosongkan jika tetap)' : 'Sandi Awal (khusus lokal, min 6)') + '</label><input type="password" name="password"></div>' +
+                '<div class="field"><label>Status</label><select name="aktif"><option value="true" ' + (!u || u.aktif !== 'false' ? 'selected' : '') + '>Aktif</option><option value="false" ' + (u && u.aktif === 'false' ? 'selected' : '') + '>Nonaktif</option></select></div></div>' +
                 '<button class="btn primary" type="submit">Simpan Akun</button></form>', {
                 onOpen: function (m, tutup) {
                   m.querySelector('#fUsr').onsubmit = function (e) {
@@ -53,29 +72,146 @@
                 }
               });
             };
+            body.querySelector('#btnAddUsr').onclick = function () { openUserModal(null); };
+            body.querySelector('#btnTplUsr').onclick = function () {
+              UI.exportCsv('template-impor-akun.csv', ['nama', 'email', 'username', 'peran', 'sumber_akun', 'password'], [
+                { nama: 'Budi Santoso', email: 'budi@sman1mojosari.sch.id', username: 'budi', peran: 'guru_mapel', sumber_akun: 'keduanya', password: '' },
+                { nama: 'Ahmad Fauzi', email: 'ahmad@sman1mojosari.sch.id', username: '26001', peran: 'siswa', sumber_akun: 'google', password: '' }
+              ]);
+            };
+            body.querySelector('#inImpUsr').onchange = function (ev) {
+              var f = ev.target.files[0]; if (!f) return;
+              var rd = new FileReader();
+              rd.onload = function () {
+                var rows = UI.parseCsv(rd.result);
+                T('user.import', { rows: rows, dryRun: true }).then(function (r) {
+                  var box = body.querySelector('#impUsrBox');
+                  box.innerHTML = '<div class="alert info">Pratinjau Impor Akun: <b>' + r.tambah + '</b> siap ditambahkan, <b>' + (r.ditolak || []).length + '</b> ditolak. ' +
+                    (r.tambah > 0 ? '<button class="btn sm primary" id="btnGoImpUsr" style="margin-left:8px">Impor Sekarang</button>' : '') + '</div>';
+                  var go = box.querySelector('#btnGoImpUsr');
+                  if (go) go.onclick = function () {
+                    T('user.import', { rows: rows, dryRun: false }).then(function () { UI.toast('Impor akun selesai!', 'ok'); Router.muatUlang(); });
+                  };
+                }).catch(function (er) { UI.toast(er.message, 'bad'); });
+              };
+              rd.readAsText(f);
+            };
+            body.addEventListener('click', function (ev) {
+              var eb = ev.target.closest('[data-edusr]');
+              if (eb) { openUserModal(users.filter(function (x) { return x.id === eb.getAttribute('data-edusr'); })[0]); return; }
+              var rb = ev.target.closest('[data-rstusr]');
+              if (rb) {
+                var u = users.filter(function (x) { return x.id === rb.getAttribute('data-rstusr'); })[0];
+                if (!u || !confirm('Reset kata sandi untuk ' + u.nama + '?')) return;
+                T('user.resetSandi', { id: u.id }).then(function (r) {
+                  UI.modal('Kata Sandi Sementara', '<p>Kata sandi baru untuk <b>' + esc(u.nama) + '</b>:</p><div class="alert ok" style="font-size:1.15rem;text-align:center"><code>' + esc(r.sandiSementara) + '</code></div><p style="color:var(--muted)">Pengguna wajib mengganti kata sandi saat login berikutnya.</p>');
+                }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                return;
+              }
+              var db = ev.target.closest('[data-delusr]');
+              if (db) {
+                var u2 = users.filter(function (x) { return x.id === db.getAttribute('data-delusr'); })[0];
+                if (!u2 || !confirm('Hapus akun ' + u2.nama + ' secara permanen?')) return;
+                T('user.delete', { id: u2.id }).then(function (r) { UI.toast(r.pesan, 'ok'); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); });
+              }
+            });
           }
 
           if (tab === 'penugasan') {
-            body.innerHTML = '<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" id="btnAddTgs">' + ikon('plus', 16) + ' Tambah Penugasan</button></div>' +
-              '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Guru</th><th>Jenis</th><th>Kelas</th><th>Mapel</th><th>Tahun Ajaran</th></tr></thead><tbody>' +
-              tgs.map(function (x) {
-                return '<tr><td><b>' + esc(x.guru_nama) + '</b></td><td><span class="badge info">' + esc(x.jenis) + '</span></td><td>' + esc(x.kelas_nama) + '</td><td>' + esc(x.mapel_nama) + '</td><td>' + esc(x.tahun_ajaran) + '</td></tr>';
-              }).join('') + '</tbody></table></div></div>';
-            body.querySelector('#btnAddTgs').onclick = function () {
-              UI.modal('Atur Penugasan Guru', '<form id="fTgs">' +
-                '<div class="field"><label>Guru</label><select name="guru_id">' + guru.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.nama) + '</option>'; }).join('') + '</select></div>' +
-                '<div class="field"><label>Jenis Penugasan</label><select name="jenis"><option value="mapel">Guru Mapel</option><option value="wali">Wali Kelas</option><option value="bk">Guru BK</option><option value="tatib">Tim Tatib</option></select></div>' +
-                '<div class="grid-2"><div class="field"><label>Kelas</label><select name="kelas_id"><option value="">Semua</option>' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-                '<div class="field"><label>Mapel</label><select name="mapel_id"><option value="">-</option>' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
-                '<button class="btn primary" type="submit">Simpan & Aktifkan</button></form>', {
-                onOpen: function (m, tutup) {
-                  m.querySelector('#fTgs').onsubmit = function (e) {
-                    e.preventDefault();
-                    T('penugasan.save', Object.fromEntries(new FormData(e.target))).then(function (r) { UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); });
-                  };
-                }
-              });
+            var curGuruId = window.HST.tgsGuruId || (guru[0] && guru[0].id) || '';
+            body.innerHTML =
+              '<div class="card">' +
+                '<div class="row" style="justify-content:space-between;margin-bottom:14px">' +
+                  '<div class="row">' +
+                    '<label class="btn soft" style="margin:0">' + ikon('upload', 16) + ' Impor Penugasan & Wali (CSV)<input type="file" id="inImpTgs" accept=".csv,.txt" hidden></label>' +
+                    '<button class="btn sm" id="btnTplTgs">' + ikon('download', 15) + ' Template CSV</button>' +
+                  '</div>' +
+                  '<button class="btn primary" id="btnSaveMatriks">Simpan Matriks Penugasan</button>' +
+                '</div>' +
+                '<div id="impTgsBox"></div>' +
+                '<div class="field"><label>Guru</label><select id="selTgsGuru">' +
+                  guru.map(function (g) { return '<option value="' + esc(g.id) + '" ' + (g.id === curGuruId ? 'selected' : '') + '>' + esc(g.nama + (g.email ? ' (' + g.email + ')' : '')) + '</option>'; }).join('') +
+                '</select></div>' +
+                '<p style="color:var(--muted);font-size:0.86rem;margin:0 0 10px">Centang kombinasi <b>rombel × mapel</b> yang diampu guru ini.</p>' +
+                '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rombel</th>' +
+                  mapel.map(function (m) { return '<th style="text-align:center">' + esc(m.kode || m.nama) + '</th>'; }).join('') +
+                '</tr></thead><tbody id="matriksBody"></tbody></table></div>' +
+              '</div>';
+
+            var drawMatriks = function () {
+              var gid = body.querySelector('#selTgsGuru').value;
+              window.HST.tgsGuruId = gid;
+              var cekMap = {};
+              tgs.forEach(function (x) { if (x.guru_id === gid && x.jenis === 'mapel') cekMap[x.kelas_id + '|' + x.mapel_id] = true; });
+              body.querySelector('#matriksBody').innerHTML = kelas.map(function (k) {
+                return '<tr><td><b>' + esc(k.nama) + '</b></td>' + mapel.map(function (m) {
+                  var checked = cekMap[k.id + '|' + m.id] ? 'checked' : '';
+                  return '<td style="text-align:center"><input type="checkbox" data-km="' + esc(k.id + '|' + m.id) + '" ' + checked + ' style="width:19px;height:19px;accent-color:var(--primary);cursor:pointer"></td>';
+                }).join('') + '</tr>';
+              }).join('');
             };
+            body.querySelector('#selTgsGuru').onchange = drawMatriks;
+            drawMatriks();
+
+            body.querySelector('#btnSaveMatriks').onclick = function () {
+              var gid = body.querySelector('#selTgsGuru').value;
+              var items = [];
+              body.querySelectorAll('#matriksBody input[type="checkbox"]:checked').forEach(function (cb) {
+                var p = cb.getAttribute('data-km').split('|');
+                items.push({ kelas_id: p[0], mapel_id: p[1] });
+              });
+              T('penugasan.saveMatriks', { guru_id: gid, items: items }).then(function (r) {
+                UI.toast(r.pesan, 'ok'); Router.muatUlang();
+              }).catch(function (er) { UI.toast(er.message, 'bad'); });
+            };
+            body.querySelector('#btnTplTgs').onclick = function () {
+              UI.exportCsv('template-penugasan-wali.csv', ['email_guru', 'nama_guru', 'jenis', 'kelas', 'mapel'], [
+                { email_guru: 'guru.mtk@sman1mojosari.sch.id', nama_guru: 'Andi Prasetyo, S.Pd', jenis: 'mapel', kelas: 'X-1', mapel: 'MTK' },
+                { email_guru: 'wali.x1@sman1mojosari.sch.id', nama_guru: 'Dewi Lestari, S.Pd', jenis: 'wali', kelas: 'X-1', mapel: '' }
+              ]);
+            };
+            body.querySelector('#inImpTgs').onchange = function (ev) {
+              var f = ev.target.files[0]; if (!f) return;
+              var rd = new FileReader();
+              rd.onload = function () {
+                var rows = UI.parseCsv(rd.result);
+                T('penugasan.import', { rows: rows, dryRun: true }).then(function (r) {
+                  var box = body.querySelector('#impTgsBox');
+                  box.innerHTML = '<div class="alert info">Pratinjau: <b>' + r.tambah + '</b> penugasan siap diimpor, <b>' + (r.ditolak || []).length + '</b> ditolak. <button class="btn sm primary" id="btnGoTgs">Impor</button></div>';
+                  box.querySelector('#btnGoTgs').onclick = function () {
+                    T('penugasan.import', { rows: rows, dryRun: false }).then(function () { UI.toast('Impor penugasan selesai!', 'ok'); Router.muatUlang(); });
+                  };
+                });
+              };
+              rd.readAsText(f);
+            };
+          }
+
+          if (tab === 'wali') {
+            body.innerHTML =
+              '<div class="card">' +
+                '<div class="row" style="justify-content:space-between;margin-bottom:14px">' +
+                  '<div style="color:var(--muted);font-size:0.88rem">Pilih wali kelas untuk masing-masing rombel melalui dropdown di sebelah kanan. Perubahan tersimpan otomatis.</div>' +
+                '</div>' +
+                '<div style="display:grid;gap:10px">' +
+                kelas.map(function (k) {
+                  return '<div class="lb-item" style="justify-content:space-between;padding:12px 14px">' +
+                    '<div class="row" style="gap:12px"><div class="lb-rank" style="background:var(--primary-soft);color:var(--primary);width:38px;height:38px">' + esc(k.tingkat || 'K') + '</div>' +
+                    '<div><b>' + esc(k.nama) + '</b><div style="font-size:0.78rem;color:var(--muted)">Wali kelas</div></div></div>' +
+                    '<select data-wk="' + esc(k.id) + '" style="min-width:220px;max-width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff">' +
+                      '<option value="">— Belum Ditentukan —</option>' +
+                      guru.map(function (g) { return '<option value="' + esc(g.id) + '" ' + (k.wali_id === g.id ? 'selected' : '') + '>' + esc(g.nama) + '</option>'; }).join('') +
+                    '</select></div>';
+                }).join('') +
+                '</div>' +
+              '</div>';
+            body.querySelectorAll('[data-wk]').forEach(function (sel) {
+              sel.onchange = function () {
+                T('penugasan.setWali', { kelas_id: sel.getAttribute('data-wk'), guru_id: sel.value }).then(function (r) {
+                  UI.toast(r.pesan, 'ok');
+                }).catch(function (er) { UI.toast(er.message, 'bad'); });
+              };
+            });
           }
 
           if (tab === 'kelas') {

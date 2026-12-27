@@ -115,9 +115,9 @@
       { id: 'kp_5', jenis: 'prestasi', nama: 'Aktif Pengurus OSIS / MPK', poin: 20, aktif: 'true' }
     ],
     poin: [
-      { id: 'p_1', siswa_id: 's_2', siswa_nama: 'Nabila Putri Azzahra', kelas_nama: 'X-1', jenis: 'prestasi', nama_kategori: 'Juara 1 Lomba Tingkat Kabupaten', bobot: 50, tanggal: '2026-12-12', keterangan: 'Olimpiade Sains Kab. Mojokerto' },
-      { id: 'p_2', siswa_id: 's_1', siswa_nama: 'Ahmad Fauzi', kelas_nama: 'X-1', jenis: 'prestasi', nama_kategori: 'Aktif Pengurus OSIS / MPK', bobot: 20, tanggal: '2026-12-10', keterangan: 'Sekbid Teknologi Informasi' },
-      { id: 'p_3', siswa_id: 's_3', siswa_nama: 'Rafi Ramadhan', kelas_nama: 'X-1', jenis: 'pelanggaran', nama_kategori: 'Terlambat hadir tanpa alasan', bobot: 5, tanggal: '2026-12-16', keterangan: 'Datang pukul 07:15' }
+      { id: 'p_1', siswa_id: 's_2', siswa_nama: 'Nabila Putri Azzahra', kelas_nama: 'X-1', jenis: 'prestasi', nama_kategori: 'Juara 1 Lomba Tingkat Kabupaten', bobot: 50, tanggal: '2026-12-12', keterangan: 'Olimpiade Sains Kab. Mojokerto', pencatat_nama: 'Dewi Lestari, S.Pd' },
+      { id: 'p_2', siswa_id: 's_1', siswa_nama: 'Ahmad Fauzi', kelas_nama: 'X-1', jenis: 'prestasi', nama_kategori: 'Aktif Pengurus OSIS / MPK', bobot: 20, tanggal: '2026-12-10', keterangan: 'Sekbid Teknologi Informasi', pencatat_nama: 'Agus Setiawan, S.Pd' },
+      { id: 'p_3', siswa_id: 's_3', siswa_nama: 'Rafi Ramadhan', kelas_nama: 'X-1', jenis: 'pelanggaran', nama_kategori: 'Terlambat hadir tanpa alasan', bobot: 5, tanggal: '2026-12-16', keterangan: 'Datang pukul 07:15', pencatat_nama: 'Andi Prasetyo, S.Pd' }
     ],
     tatib: [
       { id: 'tl_1', siswa_id: 's_3', siswa_nama: 'Rafi Ramadhan', kelas_nama: 'X-1', status: 'Baru', tanggal: '2026-12-18', catatan: 'Pemantauan kedisiplinan pagi hari bersama wali kelas.', penangan: 'bk_tatib' }
@@ -259,6 +259,9 @@
           trenKehadiran: [{ tgl: '12-13', persen: 94 }, { tgl: '12-14', persen: 97 }, { tgl: '12-15', persen: 95 }, { tgl: '12-16', persen: 98 }, { tgl: '12-17', persen: 96 }, { tgl: '12-18', persen: 97 }, { tgl: '12-19', persen: 96 }]
         } };
       case 'user.list': return { ok: true, data: DEMO_USERS.map(function (x) { return Object.assign({}, x, { peran: x.peran.join(','), sumber_akun: x.email ? 'google' : 'lokal', aktif: 'true' }); }) };
+      case 'user.delete': return { ok: true, data: { pesan: 'Akun dihapus (Demo).' } };
+      case 'user.import': return { ok: true, data: { tambah: (p.rows || []).length, ditolak: [] } };
+      case 'user.resetSandi': return { ok: true, data: { sandiSementara: 'Smansa99#Demo' } };
       case 'guru.list': return { ok: true, data: DB.guru };
       case 'siswa.list': return { ok: true, data: DB.siswa.filter(function (s) { return !p.kelas_id || s.kelas_id === p.kelas_id; }) };
       case 'siswa.detail':
@@ -277,7 +280,11 @@
       case 'jadwal.list': return { ok: true, data: DB.jadwal };
       case 'penugasan.list': return { ok: true, data: DB.penugasan };
       case 'penugasan.save': DB.penugasan.push(Object.assign({ id: 'tgs_' + Date.now(), aktif: 'true', guru_nama: 'Guru Baru', kelas_nama: 'X-1', mapel_nama: '-' }, p)); return { ok: true, data: { pesan: 'Penugasan disimpan (Demo).' } };
+      case 'penugasan.saveMatriks': return { ok: true, data: { pesan: 'Matriks penugasan (' + (p.items || []).length + ' rombel×mapel) disimpan (Demo).' } };
+      case 'penugasan.setWali': DB.kelas.forEach(function (k) { if (k.id === p.kelas_id) k.wali_id = p.guru_id; }); return { ok: true, data: { pesan: 'Wali kelas diperbarui (Demo).' } };
+      case 'penugasan.import': return { ok: true, data: { tambah: (p.rows || []).length, ditolak: [] } };
       case 'presensi.list': return { ok: true, data: DB.presensi };
+      case 'presensi.kirimWaTidakHadir': return { ok: true, data: { pesan: '1 notifikasi WhatsApp ketidakhadiran dimasukkan ke antrean (Demo).' } };
       case 'presensi.save':
         DB.presensi.unshift({ id: 'ps_' + Date.now(), tanggal: p.tanggal, jam_ke: p.jam_ke, kelas_id: p.kelas_id, kelas_nama: (DB.kelas.filter(function (k) { return k.id === p.kelas_id; })[0] || {}).nama || 'X-1', mapel_id: p.mapel_id, mapel_nama: (DB.mapel.filter(function (m) { return m.id === p.mapel_id; })[0] || {}).nama || 'Harian', guru_nama: u.nama, total_siswa: 4, tidak_hadir: p.tidak_hadir || [], jurnal: p.materi ? { id: 'j_' + Date.now(), materi: p.materi, capaian: p.capaian || '', status_supervisi: 'Menunggu' } : null });
         return { ok: true, data: { pesan: 'Presensi & jurnal tersimpan (Demo).' } };
@@ -340,7 +347,7 @@
       case 'poin.save':
         var sw2 = DB.siswa.filter(function (s) { return s.id === p.siswa_id; })[0] || DB.siswa[0];
         var kp = DB.katPoin.filter(function (k) { return k.id === p.kategori_id; })[0] || DB.katPoin[0];
-        DB.poin.unshift({ id: 'p_' + Date.now(), siswa_id: sw2.id, siswa_nama: sw2.nama, kelas_nama: sw2.kelas_nama, jenis: kp.jenis, nama_kategori: kp.nama, bobot: kp.poin, tanggal: p.tanggal || '2026-12-19', keterangan: p.keterangan || '' });
+        DB.poin.unshift({ id: 'p_' + Date.now(), siswa_id: sw2.id, siswa_nama: sw2.nama, kelas_nama: sw2.kelas_nama, jenis: kp.jenis, nama_kategori: kp.nama, bobot: kp.poin, tanggal: p.tanggal || '2026-12-19', keterangan: p.keterangan || '', pencatat_nama: u.nama });
         return { ok: true, data: { pesan: 'Catatan poin tersimpan (Demo).' } };
       case 'tatib.list': return { ok: true, data: DB.tatib };
       case 'tatib.update': DB.tatib.forEach(function (t) { if (t.id === p.id) Object.assign(t, p); }); return { ok: true, data: { pesan: 'Status tindak lanjut diperbarui (Demo).' } };

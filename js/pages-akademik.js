@@ -5,6 +5,21 @@
 (function () {
   'use strict';
 
+  function filterDiampu(kelas, mapel) {
+    if (Sesi.punyaPeran(['operator', 'admin'])) return { kelas: kelas, mapel: mapel };
+    var p = (Sesi.boot && Sesi.boot.penugasan) || [];
+    if (!p.length && Sesi.punyaPeran(['guru_mapel', 'wali_kelas'])) return { kelas: [], mapel: [] };
+    var kIds = {}, mIds = {};
+    p.forEach(function (x) {
+      if (x.kelas_id) kIds[x.kelas_id] = true;
+      if (x.mapel_id) mIds[x.mapel_id] = true;
+    });
+    return {
+      kelas: kelas.filter(function (k) { return kIds[k.id]; }),
+      mapel: Sesi.punyaPeran(['wali_kelas']) ? mapel : mapel.filter(function (m) { return mIds[m.id]; })
+    };
+  }
+
   // 1. JADWAL
   Router.daftar('jadwal', {
     judul: 'Jadwal Pelajaran',
@@ -58,8 +73,11 @@
         if (ctx.basi()) return;
         var list = h[0] || [], jurnals = h[1] || [], kelas = h[2] || [], mapel = h[3] || [];
         var canInput = Sesi.punyaPeran(['operator', 'admin', 'guru_mapel', 'wali_kelas']);
+        var canWa = Sesi.punyaPeran(['operator', 'admin', 'wali_kelas']);
         var canSupervisi = Sesi.punyaPeran(['operator', 'admin', 'kepsek']);
         var showJurnal = !Sesi.punyaPeran(['siswa', 'ortu']);
+        var diampu = filterDiampu(kelas, mapel);
+        kelas = diampu.kelas; mapel = diampu.mapel;
 
         ctx.el.innerHTML =
           '<div class="page-h"><div><h1>Presensi & Jurnal Mengajar</h1><p>Semua siswa otomatis Hadir — cukup ubah siswa yang Sakit, Izin, Alfa, atau Dispensasi.</p></div>' +
@@ -81,15 +99,24 @@
           var body = root.querySelector('#presBody');
 
           if (!showJurnal || tab === 'presensi') {
-            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Status / Tidak Hadir</th><th>Jurnal</th></tr></thead><tbody>' +
+            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Jam</th><th>Kelas</th><th>Mapel</th><th>Status / Tidak Hadir</th><th>Jurnal</th>' + (canWa ? '<th>Notif WA</th>' : '') + '</tr></thead><tbody>' +
               (list.length ? list.map(function (s) {
                 var th = s.tidak_hadir || [];
                 var statusTxt = s.status_siswa
                   ? '<span class="badge ' + (s.status_siswa === 'Hadir' ? 'hadir' : 'alfa') + '">' + esc(s.status_siswa) + '</span>'
                   : (th.length ? th.map(function (x) { return '<span class="badge ' + (x.status === 'Alfa' ? 'alfa' : 'izin') + '">' + esc((x.nama || x.siswa_id) + ': ' + x.status) + '</span>'; }).join(' ') : '<span class="badge hadir">Semua Hadir</span>');
-                return '<tr><td>' + UI.tglIndo(s.tanggal) + '</td><td>' + esc(s.jam_ke) + '</td><td><b>' + esc(s.kelas_nama) + '</b></td><td>' + esc(s.mapel_nama) + '</td><td>' + statusTxt + '</td><td>' + (s.jurnal ? esc(s.jurnal.materi) : '<span class="badge gray">Belum diisi</span>') + '</td></tr>';
-              }).join('') : '<tr><td colspan="6" class="empty-state">Belum ada sesi presensi tercatat.</td></tr>') +
+                var waCell = canWa ? ('<td>' + (th.length ? '<button class="btn sm soft" data-wasesi="' + esc(s.id) + '">' + ikon('send', 14) + ' Kirim WA Ortu</button>' : '-') + '</td>') : '';
+                return '<tr><td>' + UI.tglIndo(s.tanggal) + '</td><td>' + esc(s.jam_ke) + '</td><td><b>' + esc(s.kelas_nama) + '</b></td><td>' + esc(s.mapel_nama) + '</td><td>' + statusTxt + '</td><td>' + (s.jurnal ? esc(s.jurnal.materi) : '<span class="badge gray">Belum diisi</span>') + '</td>' + waCell + '</tr>';
+              }).join('') : '<tr><td colspan="' + (canWa ? 7 : 6) + '" class="empty-state">Belum ada sesi presensi tercatat.</td></tr>') +
             '</tbody></table></div></div>';
+            if (canWa) {
+              body.addEventListener('click', function (ev) {
+                var wb = ev.target.closest('[data-wasesi]'); if (!wb) return;
+                T('presensi.kirimWaTidakHadir', { sesi_id: wb.getAttribute('data-wasesi') }).then(function (r) {
+                  UI.toast(r.pesan, 'ok');
+                }).catch(function (er) { UI.toast(er.message, 'bad'); });
+              });
+            }
           } else {
             var st = (Sesi.boot && Sesi.boot.settingsPublik) || {};
             var kop = String(st.RAPOR_KOP || 'SMAN 1 MOJOSARI').replace(/\n/g, '<br>');

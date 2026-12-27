@@ -183,10 +183,12 @@
 
     document.getElementById('app').innerHTML =
       '<div class="shell">' +
-        '<aside class="sidebar" aria-label="Menu utama">' +
+        '<div class="sb-backdrop" id="sbBackdrop"></div>' +
+        '<aside class="sidebar" id="mainSidebar" aria-label="Menu utama">' +
           '<div class="sb-brand">' +
             '<div class="sb-logo"><img src="./assets/logo-sman1-mojosari.svg" alt="Logo SMAN 1 Mojosari"></div>' +
             '<div><b>SmansaMozar</b><span>SMAN 1 Mojosari</span></div>' +
+            '<button class="sb-close" type="button" id="btnCloseSb" aria-label="Tutup menu">' + ikon('x', 18) + '</button>' +
           '</div>' +
           '<nav class="sb-nav">' + navHtml + '</nav>' +
           '<div class="sb-profile">' +
@@ -197,6 +199,7 @@
         '</aside>' +
         '<div class="main-area">' +
           '<header class="topbar">' +
+            '<button class="btn-menu-mob" type="button" id="btnOpenSb" aria-label="Buka semua menu">' + ikon('menu', 20) + '</button>' +
             '<div class="mobile-brand"><img src="./assets/logo-sman1-mojosari.svg" alt="Logo"><span>SmansaMozar</span></div>' +
             '<div class="search-box">' + ikon('search', 18) + '<input id="globalSearch" type="search" placeholder="Cari siswa, kelas, mapel, atau materi…" autocomplete="off"></div>' +
             '<div class="topbar-right">' +
@@ -214,6 +217,20 @@
       Sesi.hapus();
       renderLogin();
     };
+    var sb = document.getElementById('mainSidebar');
+    var bd = document.getElementById('sbBackdrop');
+    var toggleSb = function (buka) {
+      if (sb) sb.classList.toggle('open', buka);
+      if (bd) bd.classList.toggle('open', buka);
+    };
+    var bOpen = document.getElementById('btnOpenSb');
+    var bClose = document.getElementById('btnCloseSb');
+    if (bOpen) bOpen.onclick = function () { toggleSb(true); };
+    if (bClose) bClose.onclick = function () { toggleSb(false); };
+    if (bd) bd.onclick = function () { toggleSb(false); };
+    if (sb) sb.addEventListener('click', function (e) {
+      if (e.target.closest('.sb-link')) toggleSb(false);
+    });
     var bi = document.getElementById('btnInstallPwa');
     if (bi) {
       if (installPrompt) bi.hidden = false;

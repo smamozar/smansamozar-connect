@@ -35,9 +35,17 @@
           var body = root.querySelector('#nilaiBody');
 
           if (stTab === 'input' && canInput) {
+            var klsIn = kelas, mplIn = mapel;
+            if (!Sesi.punyaPeran(['operator', 'admin'])) {
+              var pen = (Sesi.boot && Sesi.boot.penugasan) || [];
+              var kSet = {}, mSet = {};
+              pen.forEach(function (x) { if (x.kelas_id) kSet[x.kelas_id] = true; if (x.mapel_id) mSet[x.mapel_id] = true; });
+              klsIn = kelas.filter(function (k) { return kSet[k.id]; });
+              if (!Sesi.punyaPeran(['wali_kelas'])) mplIn = mapel.filter(function (m) { return mSet[m.id]; });
+            }
             body.innerHTML = '<div class="card"><div class="grid-3">' +
-              '<div class="field"><label>Kelas</label><select id="inKls">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>Mata Pelajaran</label><select id="inMpl">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Kelas</label><select id="inKls">' + (klsIn.length ? klsIn.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select></div>' +
+              '<div class="field"><label>Mata Pelajaran</label><select id="inMpl">' + (mplIn.length ? mplIn.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select></div>' +
               '<div class="field"><label>Jenis Nilai</label><select id="inJns"><option>Formatif</option><option selected>Sumatif</option><option>SAS</option></select></div></div>' +
               '<div id="inGrid"></div></div>';
             var drawInput = function () {
