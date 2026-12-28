@@ -84,15 +84,40 @@
               var rd = new FileReader();
               rd.onload = function () {
                 var rows = UI.parseCsv(rd.result);
-                T('user.import', { rows: rows, dryRun: true }).then(function (r) {
-                  var box = body.querySelector('#impUsrBox');
+                if (!rows.length) { UI.toast('Berkas CSV kosong atau format tidak sesuai.', 'bad'); return; }
+                var box = body.querySelector('#impUsrBox');
+                box.innerHTML = '<div class="alert info">Memindai ' + rows.length + ' baris…</div>';
+                T('user.import', { rows: rows, dryRun: true }, { batasMs: 90000 }).then(function (r) {
                   box.innerHTML = '<div class="alert info">Pratinjau Impor Akun: <b>' + r.tambah + '</b> siap ditambahkan, <b>' + (r.ditolak || []).length + '</b> ditolak. ' +
-                    (r.tambah > 0 ? '<button class="btn sm primary" id="btnGoImpUsr" style="margin-left:8px">Impor Sekarang</button>' : '') + '</div>';
+                    (r.tambah > 0 ? '<button class="btn sm primary" id="btnGoImpUsr" style="margin-left:8px">Impor Sekarang (' + rows.length + ' baris)</button>' : '') + '</div>';
                   var go = box.querySelector('#btnGoImpUsr');
                   if (go) go.onclick = function () {
-                    T('user.import', { rows: rows, dryRun: false }).then(function () { UI.toast('Impor akun selesai!', 'ok'); Router.muatUlang(); });
+                    go.disabled = true;
+                    var CHUNK = 250, total = rows.length, done = 0, totTambah = 0, totTolak = 0;
+                    function kirimBatch(idx) {
+                      if (idx >= total) {
+                        UI.toast('Impor selesai: ' + totTambah + ' akun ditambahkan!', 'ok');
+                        Router.muatUlang();
+                        return;
+                      }
+                      var slice = rows.slice(idx, idx + CHUNK);
+                      box.innerHTML = '<div class="alert info">Mengimpor batch ' + (idx + 1) + '–' + Math.min(idx + CHUNK, total) + ' dari ' + total + ' baris…</div>';
+                      T('user.import', { rows: slice, dryRun: false }, { batasMs: 90000 }).then(function (res) {
+                        done += slice.length;
+                        totTambah += (res.tambah || 0);
+                        totTolak += (res.ditolak || []).length;
+                        kirimBatch(idx + CHUNK);
+                      }).catch(function (er) {
+                        box.innerHTML = '<div class="alert bad">Terhenti di baris ' + (idx + 1) + ': ' + esc(er.message) + ' (' + totTambah + ' berhasil disimpan).</div>';
+                        UI.toast(er.message || 'Gagal mengimpor batch.', 'bad');
+                      });
+                    }
+                    kirimBatch(0);
                   };
-                }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                }).catch(function (er) {
+                  box.innerHTML = '<div class="alert bad">' + esc(er.message) + '</div>';
+                  UI.toast(er.message, 'bad');
+                });
               };
               rd.readAsText(f);
             };
