@@ -526,6 +526,26 @@
       if (p.length !== 3) return s;
       var bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       return p[2] + ' ' + (bln[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+    },
+    uploadDrive: function (file, folder) {
+      if (!file) return Promise.resolve(null);
+      if (file.size > 5 * 1024 * 1024) {
+        return Promise.reject(new ApiError('VALIDATION', 'Ukuran berkas maksimal 5 MB.'));
+      }
+      return new Promise(function (resolve, reject) {
+        var rd = new FileReader();
+        rd.onload = function () {
+          var b64 = String(rd.result || '').split(',')[1] || '';
+          T('sistem.uploadFile', {
+            nama: file.name,
+            mime: file.type || 'application/octet-stream',
+            base64: b64,
+            folder: folder || 'foto'
+          }).then(resolve, reject);
+        };
+        rd.onerror = function () { reject(new ApiError('JARINGAN', 'Gagal membaca berkas.')); };
+        rd.readAsDataURL(file);
+      });
     }
   };
   window.UI = UI;

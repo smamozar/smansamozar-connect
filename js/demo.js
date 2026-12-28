@@ -394,6 +394,7 @@
       case 'sistem.rahasiaSave': return { ok: true, data: { pesan: 'Kunci layanan diperbarui di Script Properties (Demo).' } };
       case 'sistem.logList': return { ok: true, data: DB.log };
       case 'sistem.bersihkanCache': return { ok: true, data: { pesan: 'Cache dibersihkan (Demo).' } };
+      case 'sistem.uploadFile': return { ok: true, data: { file_id: 'demo_drive_' + Date.now(), file_nama: p.nama || 'dokumentasi.jpg', pesan: 'Berkas tersimpan (Demo).' } };
       case 'sistem.backupCreate': return { ok: true, data: { files: [], pesan: 'Backup 3 spreadsheet berhasil disimulasikan (Demo).' } };
       case 'sistem.cbtStatus': return { ok: true, data: { status: 'Tahap 4 — Terencana', supabaseSiap: false, fitur: ['Pilihan Ganda, PG Kompleks, Benar/Salah, dan Esai', 'Pengacakan soal & opsi + timer waktu server', 'Simpan otomatis & koreksi objektif otomatis', 'Pencatatan perpindahan tab sebagai indikator', 'Row Level Security (kunci jawaban tidak dikirim ke perangkat siswa)', 'Integrasi nilai akhir otomatis ke Buku Nilai SmansaMozar Connect'] } };
       case 'migrasi.pindai': return { ok: true, data: { dryRun: true, spreadsheetNama: 'Simulasi_Spreadsheet_Lama', report: [{ tab: 'Siswa', sourceFound: true, inserted: 120, updated: 4, skipped: 12 }, { tab: 'Guru', sourceFound: true, inserted: 15, updated: 0, skipped: 2 }] } };

@@ -111,11 +111,12 @@
           var body = root.querySelector('#poinBody');
 
           if (stTab === 'riwayat') {
-            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Jenis</th><th>Kategori</th><th>Poin</th><th>Pencatat</th></tr></thead><tbody>' +
+            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Jenis</th><th>Kategori</th><th>Poin</th><th>Pencatat</th><th>Bukti</th></tr></thead><tbody>' +
               (list.length ? list.map(function (p) {
                 return '<tr><td>' + UI.tglIndo(p.tanggal) + '</td><td><b>' + esc(p.siswa_nama) + '</b></td><td>' + esc(p.kelas_nama) + '</td>' +
-                  '<td><span class="badge ' + (p.jenis === 'prestasi' ? 'ok' : 'bad') + '">' + esc(p.jenis) + '</span></td><td>' + esc(p.nama_kategori) + '</td><td><b>' + (p.jenis === 'prestasi' ? '+' : '-') + esc(p.bobot) + '</b></td><td>' + esc(p.pencatat_nama || p.pencatat_id || '-') + '</td></tr>';
-              }).join('') : '<tr><td colspan="7" class="empty-state">Belum ada catatan poin.</td></tr>') +
+                  '<td><span class="badge ' + (p.jenis === 'prestasi' ? 'ok' : 'bad') + '">' + esc(p.jenis) + '</span></td><td>' + esc(p.nama_kategori) + (p.keterangan ? '<br><small style="color:var(--muted)">' + esc(p.keterangan) + '</small>' : '') + '</td><td><b>' + (p.jenis === 'prestasi' ? '+' : '-') + esc(p.bobot) + '</b></td><td>' + esc(p.pencatat_nama || p.pencatat_id || '-') + '</td>' +
+                  '<td>' + (p.foto_id ? '<a class="btn sm soft" href="https://drive.google.com/file/d/' + esc(p.foto_id) + '/view" target="_blank" rel="noopener">Lihat ↗</a>' : '-') + '</td></tr>';
+              }).join('') : '<tr><td colspan="8" class="empty-state">Belum ada catatan poin.</td></tr>') +
             '</tbody></table></div></div>';
           }
 
@@ -230,13 +231,24 @@
               '<div class="field"><label>Kategori Poin</label><select name="kategori_id">' + kat.map(function (k) { return '<option value="' + esc(k.id) + '">[' + esc(k.jenis) + '] ' + esc(k.nama) + ' (' + esc(k.poin) + ')</option>'; }).join('') + '</select></div>' +
               '<div class="field"><label>Tanggal</label><input type="date" name="tanggal" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
               '<div class="field"><label>Keterangan</label><textarea name="keterangan"></textarea></div>' +
+              '<div class="field"><label>Dokumentasi Bukti (Foto / PDF ke Google Drive, maks 5 MB)</label><input type="file" id="inPoinFoto" accept="image/*,.pdf"></div>' +
               '<button class="btn primary" type="submit">Simpan Catatan</button></form>', {
               onOpen: function (m, tutup) {
                 m.querySelector('#fPn').onsubmit = function (e) {
                   e.preventDefault();
-                  T('poin.save', Object.fromEntries(new FormData(e.target))).then(function (r) {
+                  var btn = e.target.querySelector('[type="submit"]');
+                  btn.disabled = true; btn.textContent = 'Menyimpan…';
+                  var fd = Object.fromEntries(new FormData(e.target));
+                  var fileFoto = m.querySelector('#inPoinFoto').files[0];
+                  UI.uploadDrive(fileFoto, 'foto').then(function (up) {
+                    if (up && up.file_id) fd.foto_id = up.file_id;
+                    return T('poin.save', fd);
+                  }).then(function (r) {
                     UI.toast(r.peringatan || r.pesan, r.peringatan ? 'bad' : 'ok'); tutup(); Router.muatUlang();
-                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                  }).catch(function (er) {
+                    btn.disabled = false; btn.textContent = 'Simpan Catatan';
+                    UI.toast(er.message, 'bad');
+                  });
                 };
               }
             });

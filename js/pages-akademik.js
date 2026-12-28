@@ -105,8 +105,8 @@
               (list.length ? list.map(function (s) {
                 var th = s.tidak_hadir || [];
                 var statusTxt = s.status_siswa
-                  ? '<span class="badge ' + (s.status_siswa === 'Hadir' ? 'hadir' : 'alfa') + '">' + esc(s.status_siswa) + '</span>'
-                  : (th.length ? th.map(function (x) { return '<span class="badge ' + (x.status === 'Alfa' ? 'alfa' : 'izin') + '">' + esc((x.nama || x.siswa_id) + ': ' + x.status) + '</span>'; }).join(' ') : '<span class="badge hadir">Semua Hadir</span>');
+                  ? '<span class="badge ' + (s.status_siswa === 'Hadir' ? 'hadir' : 'alfa') + '">' + esc(s.status_siswa) + (s.catatan_siswa ? ' (' + esc(s.catatan_siswa) + ')' : '') + '</span>'
+                  : (th.length ? th.map(function (x) { return '<span class="badge ' + (x.status === 'Alfa' ? 'alfa' : 'izin') + '">' + esc((x.nama || x.siswa_id) + ': ' + x.status + (x.catatan ? ' — ' + x.catatan : '')) + '</span>'; }).join(' ') : '<span class="badge hadir">Semua Hadir</span>');
                 var waCell = canWa ? ('<td>' + (th.length ? '<button class="btn sm soft" data-wasesi="' + esc(s.id) + '">' + ikon('send', 14) + ' Kirim WA Ortu</button>' : '-') + '</td>') : '';
                 return '<tr><td>' + UI.tglIndo(s.tanggal) + '</td><td>' + esc(s.jam_ke) + '</td><td><b>' + esc(s.kelas_nama) + '</b></td><td>' + esc(s.mapel_nama) + '</td><td>' + statusTxt + '</td><td>' + (s.jurnal ? esc(s.jurnal.materi) : '<span class="badge gray">Belum diisi</span>') + '</td>' + waCell + '</tr>';
               }).join('') : '<tr><td colspan="' + (canWa ? 7 : 6) + '" class="empty-state">Belum ada sesi presensi tercatat.</td></tr>') +
@@ -128,7 +128,7 @@
                 var sup = j.status_supervisi || 'Menunggu';
                 var supCls = sup === 'Terverifikasi' ? 'ok' : (sup === 'Perlu Revisi' ? 'bad' : 'warn');
                 return '<tr><td>' + UI.tglIndo(j.tanggal) + '</td><td>' + esc(j.jam_ke || '-') + '</td><td><b>' + esc(j.kelas_nama) + '</b><br><small>' + esc(j.mapel_nama) + '</small></td><td>' + esc(j.guru_nama) + '</td>' +
-                  '<td><b>' + esc(j.materi) + '</b>' + (j.capaian ? '<br><small style="color:var(--muted)">' + esc(j.capaian) + '</small>' : '') + '</td>' +
+                  '<td><b>' + esc(j.materi) + '</b>' + (j.capaian ? '<br><small style="color:var(--muted)">' + esc(j.capaian) + '</small>' : '') + (j.foto_id ? '<br><a href="https://drive.google.com/file/d/' + esc(j.foto_id) + '/view" target="_blank" rel="noopener" style="font-size:0.78rem;color:var(--primary);text-decoration:underline">Lihat Dokumentasi ↗</a>' : '') + '</td>' +
                   '<td>' + (j.jumlah_tidak_hadir ? '<span class="badge warn">' + j.jumlah_tidak_hadir + ' Tidak Hadir</span>' : '<span class="badge hadir">100% Hadir</span>') + '</td>' +
                   '<td><span class="badge ' + supCls + '">' + esc(sup) + '</span>' + (j.supervisor_nama ? '<br><small style="color:var(--muted)">' + esc(j.supervisor_nama) + '</small>' : '') + '</td>' +
                   (canSupervisi ? '<td class="no-print">' + (sup !== 'Terverifikasi' ? '<button class="btn sm primary" data-verj="' + esc(j.id) + '" data-st="Terverifikasi">Verifikasi</button>' : '<span style="color:var(--muted);font-size:0.78rem">Disahkan</span>') + '</td>' : '') + '</tr>';
@@ -152,14 +152,16 @@
               UI.toast(Sesi.punyaPeran(['operator', 'admin']) ? 'Tambahkan kelas terlebih dahulu.' : 'Anda belum memiliki penugasan kelas/mapel aktif. Hubungi Operator/Admin.', 'bad');
               return;
             }
+            var isWalas = Sesi.punyaPeran(['operator', 'admin', 'wali_kelas']) || ((Sesi.boot && Sesi.boot.penugasan) || []).some(function (x) { return x.jenis === 'wali'; });
             UI.modal('Isi Presensi & Jurnal Kelas', '<form id="fPres">' +
               '<div class="grid-2"><div class="field"><label>Tanggal</label><input type="date" name="tanggal" value="' + new Date().toISOString().slice(0, 10) + '" required></div>' +
               '<div class="field"><label>Jam Ke</label><input name="jam_ke" value="1-2" required></div></div>' +
               '<div class="grid-2"><div class="field"><label>Kelas</label><select name="kelas_id" id="prKelas">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>Mata Pelajaran</label><select name="mapel_id"><option value="HARIAN">Presensi Harian (Wali Kelas)</option>' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
+              '<div class="field"><label>Mata Pelajaran</label><select name="mapel_id">' + (isWalas ? '<option value="HARIAN">Presensi Harian (Wali Kelas)</option>' : '') + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
               '<div id="prSiswaBox" class="alert info">Memuat daftar siswa…</div>' +
               '<div class="field"><label>Materi Jurnal Mengajar</label><input name="materi" placeholder="Contoh: Fungsi Kuadrat & Grafik"></div>' +
               '<div class="field"><label>Capaian / Catatan</label><textarea name="capaian" placeholder="Opsional: ringkasan ketercapaian pembelajaran"></textarea></div>' +
+              '<div class="field"><label>Dokumentasi Jurnal (Foto / PDF ke Google Drive, maks 5 MB)</label><input type="file" id="inJrnFoto" accept="image/*,.pdf"></div>' +
               (canWa ? '<label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:0.88rem"><input type="checkbox" name="kirim_wa" value="1"> Kirim notifikasi WhatsApp ke Orang Tua jika ada siswa tidak hadir</label>' : '') +
               '<button class="btn primary" type="submit">Simpan Presensi & Jurnal</button></form>', {
               wide: true,
@@ -172,14 +174,15 @@
                   Q('siswa.list', { kelas_id: kid }).then(function (sList) {
                     statusMap = {};
                     if (!sList || !sList.length) { box.innerHTML = '<div class="alert warn">Belum ada siswa di kelas ini.</div>'; return; }
-                    box.innerHTML = '<div class="tbl-wrap" style="margin-bottom:12px"><table class="tbl"><thead><tr><th>Siswa</th><th>Status Kehadiran</th></tr></thead><tbody>' +
+                    box.innerHTML = '<div class="tbl-wrap" style="margin-bottom:12px"><table class="tbl"><thead><tr><th>Siswa</th><th>Status Kehadiran</th><th>Keterangan Singkat</th></tr></thead><tbody>' +
                       sList.map(function (s) {
-                        statusMap[s.id] = { nama: s.nama, status: 'Hadir' };
+                        statusMap[s.id] = { nama: s.nama, status: 'Hadir', catatan: '' };
                         return '<tr><td><b>' + esc(s.nama) + '</b><br><small style="color:var(--muted)">NIS ' + esc(s.nis) + '</small></td>' +
                           '<td><div class="pres-group" data-sid="' + esc(s.id) + '">' +
                             ['Hadir', 'Sakit', 'Izin', 'Alfa', 'Dispensasi'].map(function (st) {
                               return '<button type="button" class="pres-btn ' + (st === 'Hadir' ? 'active' : '') + '" data-st="' + st + '">' + st + '</button>';
-                            }).join('') + '</div></td></tr>';
+                            }).join('') + '</div></td>' +
+                          '<td style="min-width:150px"><input type="text" class="pres-ket" data-sid="' + esc(s.id) + '" placeholder="Keterangan…" style="width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;font-size:0.82rem"></td></tr>';
                       }).join('') + '</tbody></table></div>';
                     box.onclick = function (ev) {
                       var bt = ev.target.closest('.pres-btn'); if (!bt) return;
@@ -187,6 +190,11 @@
                       grp.querySelectorAll('.pres-btn').forEach(function (x) { x.classList.remove('active'); });
                       bt.classList.add('active');
                       statusMap[sid].status = bt.getAttribute('data-st');
+                    };
+                    box.oninput = function (ev) {
+                      var inp = ev.target.closest('.pres-ket'); if (!inp) return;
+                      var sid = inp.getAttribute('data-sid');
+                      if (statusMap[sid]) statusMap[sid].catatan = inp.value;
                     };
                   });
                 };
@@ -196,14 +204,23 @@
 
                 m.querySelector('#fPres').onsubmit = function (e) {
                   e.preventDefault();
+                  var btn = e.target.querySelector('[type="submit"]');
+                  btn.disabled = true; btn.textContent = 'Menyimpan…';
                   var fd = Object.fromEntries(new FormData(e.target));
                   var cbWa = e.target.querySelector('[name="kirim_wa"]');
                   fd.kirim_wa = !!(cbWa && cbWa.checked);
-                  fd.tidak_hadir = Object.keys(statusMap).filter(function (id) { return statusMap[id].status !== 'Hadir'; })
-                    .map(function (id) { return { siswa_id: id, nama: statusMap[id].nama, status: statusMap[id].status }; });
-                  T('presensi.save', fd).then(function (r) {
+                  fd.tidak_hadir = Object.keys(statusMap).filter(function (id) { return statusMap[id].status !== 'Hadir' || (statusMap[id].catatan || '').trim(); })
+                    .map(function (id) { return { siswa_id: id, nama: statusMap[id].nama, status: statusMap[id].status, catatan: (statusMap[id].catatan || '').trim() }; });
+                  var fileFoto = m.querySelector('#inJrnFoto').files[0];
+                  UI.uploadDrive(fileFoto, 'foto').then(function (up) {
+                    if (up && up.file_id) fd.foto_id = up.file_id;
+                    return T('presensi.save', fd);
+                  }).then(function (r) {
                     UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
-                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                  }).catch(function (er) {
+                    btn.disabled = false; btn.textContent = 'Simpan Presensi & Jurnal';
+                    UI.toast(er.message, 'bad');
+                  });
                 };
               }
             });
