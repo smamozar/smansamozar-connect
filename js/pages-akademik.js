@@ -28,6 +28,8 @@
       return Promise.all([Q('jadwal.list', {}), Q('kelas.list', {}), Q('mapel.list', {})]).then(function (h) {
         if (ctx.basi()) return;
         var rows = h[0] || [], kelas = h[1] || [], mapel = h[2] || [];
+        var diampu = filterDiampu(kelas, mapel);
+        kelas = diampu.kelas; mapel = diampu.mapel;
         var canEdit = Sesi.punyaPeran(['operator', 'admin', 'guru_mapel', 'wali_kelas']);
         ctx.el.innerHTML =
           '<div class="page-h"><div><h1>Jadwal Pelajaran</h1><p>Jadwal mengajar dan belajar semester aktif.</p></div>' +
@@ -146,7 +148,10 @@
           var b = root.querySelector('#btnIsiPres');
           if (!b) return;
           b.onclick = function () {
-            if (!kelas.length) { UI.toast('Tambahkan kelas terlebih dahulu.', 'bad'); return; }
+            if (!kelas.length) {
+              UI.toast(Sesi.punyaPeran(['operator', 'admin']) ? 'Tambahkan kelas terlebih dahulu.' : 'Anda belum memiliki penugasan kelas/mapel aktif. Hubungi Operator/Admin.', 'bad');
+              return;
+            }
             UI.modal('Isi Presensi & Jurnal Kelas', '<form id="fPres">' +
               '<div class="grid-2"><div class="field"><label>Tanggal</label><input type="date" name="tanggal" value="' + new Date().toISOString().slice(0, 10) + '" required></div>' +
               '<div class="field"><label>Jam Ke</label><input name="jam_ke" value="1-2" required></div></div>' +
@@ -155,7 +160,7 @@
               '<div id="prSiswaBox" class="alert info">Memuat daftar siswa…</div>' +
               '<div class="field"><label>Materi Jurnal Mengajar</label><input name="materi" placeholder="Contoh: Fungsi Kuadrat & Grafik"></div>' +
               '<div class="field"><label>Capaian / Catatan</label><textarea name="capaian" placeholder="Opsional: ringkasan ketercapaian pembelajaran"></textarea></div>' +
-              '<label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:0.88rem"><input type="checkbox" name="kirim_wa" value="1"> Kirim notifikasi WhatsApp ke Orang Tua jika ada siswa tidak hadir</label>' +
+              (canWa ? '<label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:0.88rem"><input type="checkbox" name="kirim_wa" value="1"> Kirim notifikasi WhatsApp ke Orang Tua jika ada siswa tidak hadir</label>' : '') +
               '<button class="btn primary" type="submit">Simpan Presensi & Jurnal</button></form>', {
               wide: true,
               onOpen: function (m, tutup) {
@@ -192,7 +197,8 @@
                 m.querySelector('#fPres').onsubmit = function (e) {
                   e.preventDefault();
                   var fd = Object.fromEntries(new FormData(e.target));
-                  fd.kirim_wa = !!e.target.querySelector('[name="kirim_wa"]').checked;
+                  var cbWa = e.target.querySelector('[name="kirim_wa"]');
+                  fd.kirim_wa = !!(cbWa && cbWa.checked);
                   fd.tidak_hadir = Object.keys(statusMap).filter(function (id) { return statusMap[id].status !== 'Hadir'; })
                     .map(function (id) { return { siswa_id: id, nama: statusMap[id].nama, status: statusMap[id].status }; });
                   T('presensi.save', fd).then(function (r) {
@@ -215,6 +221,8 @@
       return Promise.all([Q('materi.list', {}), Q('tugas.list', {}), Q('lms.kuisList', {}), Q('lms.leaderboard', {}), Q('kelas.list', {}), Q('mapel.list', {})]).then(function (h) {
         if (ctx.basi()) return;
         var mtr = h[0] || [], tgs = h[1] || [], kuis = h[2] || [], lb = h[3] || [], kelas = h[4] || [], mapel = h[5] || [];
+        var diampu = filterDiampu(kelas, mapel);
+        kelas = diampu.kelas; mapel = diampu.mapel;
         var canAdd = Sesi.punyaPeran(['operator', 'admin', 'guru_mapel', 'wali_kelas']);
         var isSiswa = Sesi.punyaPeran(['siswa']);
 

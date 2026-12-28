@@ -103,8 +103,14 @@
           }
 
           if (stTab === 'leger') {
+            var klsLg = kelas;
+            if (!Sesi.punyaPeran(['operator', 'admin', 'kepsek'])) {
+              var penLg = (Sesi.boot && Sesi.boot.penugasan) || [];
+              var kSetLg = {}; penLg.forEach(function (x) { if (x.kelas_id) kSetLg[x.kelas_id] = true; });
+              klsLg = kelas.filter(function (k) { return kSetLg[k.id]; });
+            }
             body.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px">' +
-              '<select id="lgKls" style="padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select>' +
+              '<select id="lgKls" style="padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff">' + (klsLg.length ? klsLg.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select>' +
               '<button class="btn soft" id="btnExpLeger">' + ikon('download', 16) + ' Unduh CSV/Excel</button></div><div id="lgTbl">Memuat leger…</div></div>';
             var lastLeger = null;
             var drawLeger = function () {

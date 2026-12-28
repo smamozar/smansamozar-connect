@@ -133,7 +133,7 @@
                   guru.map(function (g) { return '<option value="' + esc(g.id) + '" ' + (g.id === curGuruId ? 'selected' : '') + '>' + esc(g.nama + (g.email ? ' (' + g.email + ')' : '')) + '</option>'; }).join('') +
                 '</select></div>' +
                 '<p style="color:var(--muted);font-size:0.86rem;margin:0 0 10px">Centang kombinasi <b>rombel × mapel</b> yang diampu guru ini.</p>' +
-                '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rombel</th>' +
+                '<div class="matriks-wrap"><table class="tbl"><thead><tr><th>Rombel</th>' +
                   mapel.map(function (m) { return '<th style="text-align:center">' + esc(m.kode || m.nama) + '</th>'; }).join('') +
                 '</tr></thead><tbody id="matriksBody"></tbody></table></div>' +
               '</div>';
