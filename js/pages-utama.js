@@ -134,7 +134,45 @@
     }
   });
 
-  // 2. PENGUMUMAN & KALENDER AKADEMIK
+  // 2. PENGUMUMAN & KALENDER AKADEMIK (Mini-Blog ala Facebook: Thumbnail Drive/Link, Komentar, Edit & Hapus)
+  function linkifyText(txt) {
+    return esc(txt || '').replace(/(https?:\/\/[^\s<]+)/gi, function (u) {
+      return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>';
+    });
+  }
+
+  function resolveThumbClient(tautan, teks, custom) {
+    if (custom) return custom;
+    var url = tautan || ((String(teks || '').match(/https?:\/\/[^\s<>"']+/i) || [])[0] || '');
+    if (!url) return '';
+    var gd = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([A-Za-z0-9_-]{15,})/) || url.match(/docs\.google\.com\/(?:document|spreadsheets|presentation)\/d\/([A-Za-z0-9_-]{15,})/);
+    if (gd) return 'https://drive.google.com/thumbnail?id=' + gd[1] + '&sz=w800';
+    var yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+    if (yt) return 'https://img.youtube.com/vi/' + yt[1] + '/hqdefault.jpg';
+    if (/\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(url)) return url;
+    return '';
+  }
+
+  function renderKomentarBlock(jenis, item) {
+    var km = item.komentar || [];
+    var isSuper = Sesi.punyaPeran(['operator', 'admin']);
+    var meId = Sesi.me ? Sesi.me.id : '';
+    return '<div class="post-comments">' +
+      km.map(function (c) {
+        var ini = String(c.penulis_nama || 'W').slice(0, 2).toUpperCase();
+        var canDel = isSuper || (c.penulis_id && c.penulis_id === meId);
+        return '<div class="cmt-item"><div class="cmt-av">' + esc(ini) + '</div>' +
+          '<div class="cmt-bubble"><div class="row" style="justify-content:space-between"><div><b>' + esc(c.penulis_nama) + '</b><small>' + esc(c.waktu || '') + '</small></div>' +
+          (canDel ? '<button type="button" class="btn sm" style="min-height:24px;padding:2px 7px;color:var(--logo-red)" data-delcmt="' + esc(jenis + '|' + item.id + '|' + c.id) + '" title="Hapus komentar">×</button>' : '') +
+          '</div><div>' + linkifyText(c.isi) + '</div></div></div>';
+      }).join('') +
+      '<form class="cmt-form" data-cmtform="' + esc(jenis + '|' + item.id) + '">' +
+        '<input type="text" name="isi" placeholder="Tulis komentar atau balasan…" required>' +
+        '<button class="btn sm primary" type="submit">Kirim</button>' +
+      '</form>' +
+    '</div>';
+  }
+
   Router.daftar('info', {
     judul: 'Pengumuman & Agenda',
     muat: function () { return [['pengumuman.list', {}], ['kalender.list', {}]]; },
@@ -142,67 +180,147 @@
       return Promise.all([Q('pengumuman.list', {}), Q('kalender.list', {})]).then(function (h) {
         if (ctx.basi()) return;
         var pg = h[0] || [], kal = h[1] || [];
-        var canAdd = Sesi.punyaPeran(['operator', 'admin', 'kepsek', 'wali_kelas', 'guru_bk', 'tim_tatib']);
+        var canAddPg = Sesi.punyaPeran(['operator', 'admin', 'kepsek', 'wali_kelas', 'guru_bk', 'tim_tatib']);
+        var canEditKal = Sesi.punyaPeran(['operator', 'admin', 'kepsek']);
+        var isSuperOrKs = Sesi.punyaPeran(['operator', 'admin', 'kepsek']);
+        var meNama = Sesi.me ? Sesi.me.nama : '';
+
+        var pgHtml = pg.length ? pg.map(function (x) {
+          var ini = String(x.penulis_id || 'SM').split(' ').slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase();
+          var link = x.tautan || ((String(x.isi || '').match(/https?:\/\/[^\s<>"']+/i) || [])[0] || '');
+          var thumb = resolveThumbClient(link, x.isi, x.thumbnail_url);
+          var canEdit = isSuperOrKs || (canAddPg && x.penulis_id === meNama);
+          return '<article class="post-card">' +
+            '<div class="post-head">' +
+              '<div class="post-av">' + esc(ini) + '</div>' +
+              '<div class="post-meta"><b>' + esc(x.penulis_id || 'Admin') + '</b><span>' + UI.tglIndo(x.tanggal) + ' · Target: ' + esc(x.target || 'semua') + '</span></div>' +
+              (x.prioritas === 'tinggi' ? '<span class="badge bad">Penting</span>' : '<span class="badge info">Info</span>') +
+              (canEdit ? '<div class="row" style="gap:4px"><button class="btn sm" data-edpg="' + esc(x.id) + '" title="Edit">' + ikon('edit', 14) + '</button><button class="btn sm" style="color:var(--logo-red)" data-delpg="' + esc(x.id) + '" title="Hapus">' + ikon('trash', 14) + '</button></div>' : '') +
+            '</div>' +
+            '<div class="post-body"><h3 class="post-title">' + esc(x.judul) + '</h3><p class="post-text">' + linkifyText(x.isi) + '</p></div>' +
+            (link ? '<a class="post-media" href="' + esc(link) + '" target="_blank" rel="noopener">' +
+              (thumb ? '<img src="' + esc(thumb) + '" alt="Pratinjau lampiran" onerror="this.style.display=\'none\'">' : '') +
+              '<div class="post-media-cap"><span>🔗 Lampiran / Tautan Tersemat</span><span style="color:var(--primary)">Buka Tautan ↗</span></div></a>' : '') +
+            '<div class="post-bar"><span>💬 ' + ((x.komentar || []).length) + ' Komentar</span><span>' + (x.berakhir ? 'Berlaku s.d. ' + UI.tglIndo(x.berakhir) : 'Pengumuman Aktif') + '</span></div>' +
+            renderKomentarBlock('pengumuman', x) +
+          '</article>';
+        }).join('') : '<div class="card empty-state">Belum ada pengumuman.</div>';
+
+        var kalHtml = kal.length ? kal.map(function (k) {
+          var linkK = k.tautan || ((String(k.keterangan || '').match(/https?:\/\/[^\s<>"']+/i) || [])[0] || '');
+          var thumbK = resolveThumbClient(linkK, k.keterangan, k.thumbnail_url);
+          return '<article class="post-card">' +
+            '<div class="post-head">' +
+              '<div class="post-av" style="background:var(--primary-soft);color:var(--primary);border-radius:12px;font-size:0.75rem;width:auto;padding:0 10px">' + esc(UI.tglIndo(k.tanggal_mulai)) + '</div>' +
+              '<div class="post-meta"><b>' + esc(k.judul) + '</b><span>' + esc(k.kategori) + (k.tanggal_selesai && k.tanggal_selesai !== k.tanggal_mulai ? ' · s.d. ' + UI.tglIndo(k.tanggal_selesai) : '') + '</span></div>' +
+              (canEditKal ? '<div class="row" style="gap:4px"><button class="btn sm" data-edkal="' + esc(k.id) + '" title="Edit">' + ikon('edit', 14) + '</button><button class="btn sm" style="color:var(--logo-red)" data-delkal="' + esc(k.id) + '" title="Hapus">' + ikon('trash', 14) + '</button></div>' : '') +
+            '</div>' +
+            (k.keterangan ? '<div class="post-body"><p class="post-text">' + linkifyText(k.keterangan) + '</p></div>' : '') +
+            (linkK ? '<a class="post-media" href="' + esc(linkK) + '" target="_blank" rel="noopener">' +
+              (thumbK ? '<img src="' + esc(thumbK) + '" alt="Thumbnail agenda" onerror="this.style.display=\'none\'">' : '') +
+              '<div class="post-media-cap"><span>📅 Tautan Agenda</span><span style="color:var(--primary)">Buka ↗</span></div></a>' : '') +
+            '<div class="post-bar"><span>💬 ' + ((k.komentar || []).length) + ' Komentar</span><span>' + esc(k.kategori) + '</span></div>' +
+            renderKomentarBlock('kalender', k) +
+          '</article>';
+        }).join('') : '<div class="card empty-state">Belum ada agenda akademik.</div>';
+
         ctx.el.innerHTML =
-          '<div class="page-h"><div><h1>Pengumuman & Kalender</h1><p>Informasi bertarget warga sekolah dan agenda akademik.</p></div>' +
-            (canAdd ? '<div class="row"><button class="btn primary" id="btnAddPg">' + ikon('plus', 18) + ' Pengumuman</button><button class="btn soft" id="btnAddKal">' + ikon('calendar', 18) + ' Agenda</button></div>' : '') +
+          '<div class="page-h"><div><h1>Pengumuman & Agenda Sekolah</h1><p>Feed informasi interaktif dengan pratinjau tautan/Drive serta diskusi komentar warga sekolah.</p></div>' +
+            '<div class="row">' +
+              (canAddPg ? '<button class="btn primary" id="btnAddPg">' + ikon('plus', 18) + ' Buat Pengumuman</button>' : '') +
+              (canEditKal ? '<button class="btn soft" id="btnAddKal">' + ikon('calendar', 18) + ' Tambah Agenda</button>' : '') +
+            '</div>' +
           '</div>' +
-          '<div class="grid-2">' +
-            '<div class="card"><div class="card-h"><h3>Pengumuman Aktif</h3></div>' +
-              (pg.length ? pg.map(function (x) {
-                return '<div style="padding:12px 0;border-bottom:1px solid var(--line)">' +
-                  '<div class="row" style="justify-content:space-between"><b>' + esc(x.judul) + '</b><span class="badge ' + (x.prioritas === 'tinggi' ? 'bad' : 'info') + '">' + esc(x.target || 'semua') + '</span></div>' +
-                  '<p style="margin:6px 0;font-size:0.9rem">' + esc(x.isi) + '</p>' +
-                  '<small style="color:var(--muted)">' + esc(x.penulis_id) + ' · ' + UI.tglIndo(x.tanggal) + '</small></div>';
-              }).join('') : '<div class="empty-state">Belum ada pengumuman.</div>') +
-            '</div>' +
-            '<div class="card"><div class="card-h"><h3>Kalender Akademik</h3></div>' +
-              (kal.length ? kal.map(function (k) {
-                return '<div class="lb-item" style="margin-bottom:8px"><div class="lb-rank" style="background:var(--primary-soft);color:var(--primary);width:auto;padding:0 10px;border-radius:10px">' + esc(UI.tglIndo(k.tanggal_mulai)) + '</div>' +
-                  '<div class="info"><b>' + esc(k.judul) + '</b><span>' + esc(k.kategori) + ' · ' + esc(k.keterangan || '') + '</span></div></div>';
-              }).join('') : '<div class="empty-state">Belum ada agenda akademik.</div>') +
-            '</div>' +
+          '<div class="feed-layout">' +
+            '<div><h3 style="margin:0 0 12px">Feed Pengumuman</h3><div class="feed-list">' + pgHtml + '</div></div>' +
+            '<div><h3 style="margin:0 0 12px">Agenda & Kalender Akademik</h3><div class="feed-list">' + kalHtml + '</div></div>' +
           '</div>';
+
+        ctx.nanti(function (root) {
+          var openPgModal = function (x) {
+            UI.modal(x ? 'Edit Pengumuman' : 'Buat Pengumuman', '<form id="fPg">' +
+              (x ? '<input type="hidden" name="id" value="' + esc(x.id) + '">' : '') +
+              '<div class="field"><label>Judul</label><input name="judul" value="' + esc(x ? x.judul : '') + '" required></div>' +
+              '<div class="field"><label>Isi Pengumuman</label><textarea name="isi" required>' + esc(x ? x.isi : '') + '</textarea></div>' +
+              '<div class="field"><label>Tautan Lampiran / Google Drive / YouTube (opsional, thumbnail otomatis)</label><input name="tautan" value="' + esc(x ? (x.tautan || '') : '') + '" placeholder="https://drive.google.com/file/d/.../view"></div>' +
+              '<div class="field"><label>URL Thumbnail Kustom (opsional)</label><input name="thumbnail_url" value="' + esc(x ? (x.thumbnail_url || '') : '') + '" placeholder="Kosongkan untuk otomatis dari Google Drive / YouTube"></div>' +
+              '<div class="grid-3"><div class="field"><label>Target</label><select name="target"><option value="semua" ' + (!x || x.target === 'semua' ? 'selected' : '') + '>Semua Warga</option><option value="guru_mapel,wali_kelas" ' + (x && x.target === 'guru_mapel,wali_kelas' ? 'selected' : '') + '>Guru</option><option value="siswa" ' + (x && x.target === 'siswa' ? 'selected' : '') + '>Siswa</option><option value="ortu" ' + (x && x.target === 'ortu' ? 'selected' : '') + '>Orang Tua</option></select></div>' +
+              '<div class="field"><label>Prioritas</label><select name="prioritas"><option value="normal" ' + (!x || x.prioritas === 'normal' ? 'selected' : '') + '>Normal</option><option value="tinggi" ' + (x && x.prioritas === 'tinggi' ? 'selected' : '') + '>Penting</option></select></div>' +
+              '<div class="field"><label>Berlaku s.d.</label><input type="date" name="berakhir" value="' + esc(x ? (x.berakhir || '') : '') + '"></div></div>' +
+              '<button class="btn primary" type="submit">' + (x ? 'Simpan Perubahan' : 'Publikasikan') + '</button></form>', {
+              onOpen: function (m, tutup) {
+                m.querySelector('#fPg').onsubmit = function (e) {
+                  e.preventDefault();
+                  T('pengumuman.save', Object.fromEntries(new FormData(e.target))).then(function (r) {
+                    UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
+                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+              }
+            });
+          };
+
+          var openKalModal = function (k) {
+            UI.modal(k ? 'Edit Agenda Kalender' : 'Tambah Agenda Kalender', '<form id="fKal">' +
+              (k ? '<input type="hidden" name="id" value="' + esc(k.id) + '">' : '') +
+              '<div class="field"><label>Judul Kegiatan</label><input name="judul" value="' + esc(k ? k.judul : '') + '" required></div>' +
+              '<div class="grid-3"><div class="field"><label>Kategori</label><select name="kategori"><option ' + (!k || k.kategori === 'Akademik' ? 'selected' : '') + '>Akademik</option><option ' + (k && k.kategori === 'Kesiswaan' ? 'selected' : '') + '>Kesiswaan</option><option ' + (k && k.kategori === 'Libur' ? 'selected' : '') + '>Libur</option></select></div>' +
+              '<div class="field"><label>Mulai</label><input type="date" name="tanggal_mulai" value="' + esc(k ? k.tanggal_mulai : '') + '" required></div>' +
+              '<div class="field"><label>Selesai</label><input type="date" name="tanggal_selesai" value="' + esc(k ? (k.tanggal_selesai || '') : '') + '"></div></div>' +
+              '<div class="field"><label>Keterangan</label><textarea name="keterangan">' + esc(k ? (k.keterangan || '') : '') + '</textarea></div>' +
+              '<div class="field"><label>Tautan / Google Drive (opsional)</label><input name="tautan" value="' + esc(k ? (k.tautan || '') : '') + '" placeholder="https://drive.google.com/..."></div>' +
+              '<button class="btn primary" type="submit">' + (k ? 'Simpan Perubahan' : 'Simpan Agenda') + '</button></form>', {
+              onOpen: function (m, tutup) {
+                m.querySelector('#fKal').onsubmit = function (e) {
+                  e.preventDefault();
+                  T('kalender.save', Object.fromEntries(new FormData(e.target))).then(function (r) {
+                    UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
+                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+              }
+            });
+          };
+
+          var b1 = root.querySelector('#btnAddPg'); if (b1) b1.onclick = function () { openPgModal(null); };
+          var b2 = root.querySelector('#btnAddKal'); if (b2) b2.onclick = function () { openKalModal(null); };
+
+          root.addEventListener('click', function (ev) {
+            var ep = ev.target.closest('[data-edpg]');
+            if (ep) { openPgModal(pg.filter(function (x) { return x.id === ep.getAttribute('data-edpg'); })[0]); return; }
+            var dp = ev.target.closest('[data-delpg]');
+            if (dp) {
+              if (!confirm('Hapus pengumuman ini?')) return;
+              T('pengumuman.delete', { id: dp.getAttribute('data-delpg') }).then(function (r) { UI.toast(r.pesan, 'ok'); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); });
+              return;
+            }
+            var ek = ev.target.closest('[data-edkal]');
+            if (ek) { openKalModal(kal.filter(function (x) { return x.id === ek.getAttribute('data-edkal'); })[0]); return; }
+            var dk = ev.target.closest('[data-delkal]');
+            if (dk) {
+              if (!confirm('Hapus agenda ini?')) return;
+              T('kalender.delete', { id: dk.getAttribute('data-delkal') }).then(function (r) { UI.toast(r.pesan, 'ok'); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); });
+              return;
+            }
+            var dc = ev.target.closest('[data-delcmt]');
+            if (dc) {
+              var pr = dc.getAttribute('data-delcmt').split('|');
+              T('info.komentarDelete', { jenis: pr[0], id: pr[1], komentar_id: pr[2] }).then(function (r) { UI.toast(r.pesan, 'ok'); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); });
+            }
+          });
+
+          root.addEventListener('submit', function (ev) {
+            var cf = ev.target.closest('[data-cmtform]');
+            if (!cf) return;
+            ev.preventDefault();
+            var pr = cf.getAttribute('data-cmtform').split('|');
+            var inp = cf.querySelector('input[name="isi"]');
+            T('info.komentarSave', { jenis: pr[0], id: pr[1], isi: inp.value }).then(function (r) {
+              UI.toast(r.pesan, 'ok'); Router.muatUlang();
+            }).catch(function (er) { UI.toast(er.message, 'bad'); });
+          });
+        });
       });
-    },
-    bind: function (el) {
-      var b1 = el.querySelector('#btnAddPg');
-      if (b1) b1.onclick = function () {
-        UI.modal('Buat Pengumuman', '<form id="fPg">' +
-          '<div class="field"><label>Judul</label><input name="judul" required></div>' +
-          '<div class="field"><label>Isi Pengumuman</label><textarea name="isi" required></textarea></div>' +
-          '<div class="grid-2"><div class="field"><label>Target</label><select name="target"><option value="semua">Semua Warga</option><option value="guru_mapel,wali_kelas">Guru</option><option value="siswa">Siswa</option><option value="ortu">Orang Tua</option></select></div>' +
-          '<div class="field"><label>Prioritas</label><select name="prioritas"><option value="normal">Normal</option><option value="tinggi">Penting</option></select></div></div>' +
-          '<button class="btn primary" type="submit">Publikasikan</button></form>', {
-          onOpen: function (m, tutup) {
-            m.querySelector('#fPg').onsubmit = function (e) {
-              e.preventDefault();
-              var fd = new FormData(e.target);
-              T('pengumuman.save', Object.fromEntries(fd)).then(function (r) {
-                UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
-              }).catch(function (er) { UI.toast(er.message, 'bad'); });
-            };
-          }
-        });
-      };
-      var b2 = el.querySelector('#btnAddKal');
-      if (b2) b2.onclick = function () {
-        UI.modal('Tambah Agenda Kalender', '<form id="fKal">' +
-          '<div class="field"><label>Judul Kegiatan</label><input name="judul" required></div>' +
-          '<div class="grid-2"><div class="field"><label>Mulai</label><input type="date" name="tanggal_mulai" required></div><div class="field"><label>Selesai</label><input type="date" name="tanggal_selesai"></div></div>' +
-          '<div class="field"><label>Keterangan</label><input name="keterangan"></div>' +
-          '<button class="btn primary" type="submit">Simpan Agenda</button></form>', {
-          onOpen: function (m, tutup) {
-            m.querySelector('#fKal').onsubmit = function (e) {
-              e.preventDefault();
-              T('kalender.save', Object.fromEntries(new FormData(e.target))).then(function (r) {
-                UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
-              }).catch(function (er) { UI.toast(er.message, 'bad'); });
-            };
-          }
-        });
-      };
     }
+  });
   });
 
   // 3. UJIAN CBT (TAHAP 4 — SUPABASE BRIDGE PLACEHOLDER)

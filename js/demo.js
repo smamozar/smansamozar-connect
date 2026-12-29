@@ -365,9 +365,32 @@
       case 'laporan.buatDraf': DB.laporan.unshift({ id: 'lap_' + Date.now(), jenis: p.jenis || 'wali', periode: p.periode || '2026-12', pembuat_nama: u.nama, kelas_nama: 'X-1', ringkasan: { sesiPresensi: 12, keterisianJurnal: 12, persenKehadiran: 97, nilaiTerkumpul: 18, poinPelanggaran: 0, poinPrestasi: 2, catatanPembinaan: 2 }, catatan_guru: p.catatan_guru || '', status: p.kirim ? 'Terkirim' : 'Draf', disposisi: '' }); return { ok: true, data: { pesan: 'Laporan berhasil disusun (Demo).' } };
       case 'laporan.disposisi': DB.laporan.forEach(function (l) { if (l.id === p.id) { l.disposisi = p.disposisi; l.status = 'Disetujui'; } }); return { ok: true, data: { pesan: 'Disposisi tersimpan (Demo).' } };
       case 'pengumuman.list': return { ok: true, data: DB.pengumuman };
-      case 'pengumuman.save': DB.pengumuman.unshift(Object.assign({ id: 'pg_' + Date.now(), penulis_id: u.nama, tanggal: '2026-12-19' }, p)); return { ok: true, data: { pesan: 'Pengumuman diterbitkan (Demo).' } };
+      case 'pengumuman.save':
+        if (p.id) { DB.pengumuman.forEach(function (x) { if (x.id === p.id) Object.assign(x, p); }); }
+        else { DB.pengumuman.unshift(Object.assign({ id: 'pg_' + Date.now(), penulis_id: u.nama, tanggal: '2026-12-29', komentar: [] }, p)); }
+        return { ok: true, data: { pesan: p.id ? 'Pengumuman diperbarui (Demo).' : 'Pengumuman diterbitkan (Demo).' } };
+      case 'pengumuman.delete': DB.pengumuman = DB.pengumuman.filter(function (x) { return x.id !== p.id; }); return { ok: true, data: { pesan: 'Pengumuman dihapus (Demo).' } };
       case 'kalender.list': return { ok: true, data: DB.kalender };
-      case 'kalender.save': DB.kalender.push(Object.assign({ id: 'kal_' + Date.now() }, p)); return { ok: true, data: { pesan: 'Agenda tersimpan (Demo).' } };
+      case 'kalender.save':
+        if (p.id) { DB.kalender.forEach(function (x) { if (x.id === p.id) Object.assign(x, p); }); }
+        else { DB.kalender.push(Object.assign({ id: 'kal_' + Date.now(), komentar: [] }, p)); }
+        return { ok: true, data: { pesan: p.id ? 'Agenda diperbarui (Demo).' : 'Agenda tersimpan (Demo).' } };
+      case 'kalender.delete': DB.kalender = DB.kalender.filter(function (x) { return x.id !== p.id; }); return { ok: true, data: { pesan: 'Agenda dihapus (Demo).' } };
+      case 'info.komentarSave':
+        var lst = p.jenis === 'kalender' ? DB.kalender : DB.pengumuman;
+        lst.forEach(function (x) {
+          if (x.id === p.id) {
+            x.komentar = x.komentar || [];
+            x.komentar.push({ id: 'km_' + Date.now(), penulis_id: u.id, penulis_nama: u.nama, isi: p.isi, waktu: 'Baru saja' });
+          }
+        });
+        return { ok: true, data: { pesan: 'Komentar ditambahkan (Demo).' } };
+      case 'info.komentarDelete':
+        var lst2 = p.jenis === 'kalender' ? DB.kalender : DB.pengumuman;
+        lst2.forEach(function (x) {
+          if (x.id === p.id && x.komentar) x.komentar = x.komentar.filter(function (c) { return c.id !== p.komentar_id; });
+        });
+        return { ok: true, data: { pesan: 'Komentar dihapus (Demo).' } };
       case 'notif.inapp': return { ok: true, data: { pengumuman: DB.pengumuman.length, tatibBaru: 1, ts: Date.now() } };
       case 'sistem.pengaturanGet': return { ok: true, data: { settings: DB.settings, kunciSemester: [], daftarModul: DAFTAR_MODUL } };
       case 'wa.status': return { ok: true, data: { terhubung: false, tokenTersamar: '', totalAntri: 0, totalTerkirim: DB.waAntrian.length, totalGagal: 0, riwayat: DB.waAntrian } };
