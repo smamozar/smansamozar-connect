@@ -321,7 +321,6 @@
       });
     }
   });
-  });
 
   // 3. UJIAN CBT (TAHAP 4 — SUPABASE BRIDGE PLACEHOLDER)
   Router.daftar('cbt', {
