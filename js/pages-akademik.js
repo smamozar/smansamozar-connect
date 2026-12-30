@@ -16,7 +16,7 @@
     });
     return {
       kelas: kelas.filter(function (k) { return kIds[k.id]; }),
-      mapel: Sesi.punyaPeran(['wali_kelas']) ? mapel : mapel.filter(function (m) { return mIds[m.id]; })
+      mapel: mapel.filter(function (m) { return mIds[m.id]; })
     };
   }
 
@@ -148,16 +148,15 @@
           var b = root.querySelector('#btnIsiPres');
           if (!b) return;
           b.onclick = function () {
-            if (!kelas.length) {
-              UI.toast(Sesi.punyaPeran(['operator', 'admin']) ? 'Tambahkan kelas terlebih dahulu.' : 'Anda belum memiliki penugasan kelas/mapel aktif. Hubungi Operator/Admin.', 'bad');
+            if (!kelas.length || !mapel.length) {
+              UI.toast(Sesi.punyaPeran(['operator', 'admin']) ? 'Tambahkan kelas dan mapel terlebih dahulu.' : 'Anda belum memiliki penugasan kelas/mapel mengajar aktif. Hubungi Operator/Admin.', 'bad');
               return;
             }
-            var isWalas = Sesi.punyaPeran(['operator', 'admin', 'wali_kelas']) || ((Sesi.boot && Sesi.boot.penugasan) || []).some(function (x) { return x.jenis === 'wali'; });
             UI.modal('Isi Presensi & Jurnal Kelas', '<form id="fPres">' +
               '<div class="grid-2"><div class="field"><label>Tanggal</label><input type="date" name="tanggal" value="' + new Date().toISOString().slice(0, 10) + '" required></div>' +
               '<div class="field"><label>Jam Ke</label><input name="jam_ke" value="1-2" required></div></div>' +
               '<div class="grid-2"><div class="field"><label>Kelas</label><select name="kelas_id" id="prKelas">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>Mata Pelajaran</label><select name="mapel_id">' + (isWalas ? '<option value="HARIAN">Presensi Harian (Wali Kelas)</option>' : '') + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
+              '<div class="field"><label>Mata Pelajaran</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
               '<div id="prSiswaBox" class="alert info">Memuat daftar siswa…</div>' +
               '<div class="field"><label>Materi Jurnal Mengajar</label><input name="materi" placeholder="Contoh: Fungsi Kuadrat & Grafik"></div>' +
               '<div class="field"><label>Capaian / Catatan</label><textarea name="capaian" placeholder="Opsional: ringkasan ketercapaian pembelajaran"></textarea></div>' +

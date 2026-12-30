@@ -41,7 +41,7 @@
               var kSet = {}, mSet = {};
               pen.forEach(function (x) { if (x.kelas_id) kSet[x.kelas_id] = true; if (x.mapel_id) mSet[x.mapel_id] = true; });
               klsIn = kelas.filter(function (k) { return kSet[k.id]; });
-              if (!Sesi.punyaPeran(['wali_kelas'])) mplIn = mapel.filter(function (m) { return mSet[m.id]; });
+              mplIn = mapel.filter(function (m) { return mSet[m.id]; });
             }
             body.innerHTML = '<div class="card"><div class="grid-3">' +
               '<div class="field"><label>Kelas</label><select id="inKls">' + (klsIn.length ? klsIn.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select></div>' +
