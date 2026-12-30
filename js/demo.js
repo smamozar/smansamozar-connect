@@ -274,6 +274,8 @@
           DB.siswa.push(Object.assign({ id: 's_' + Date.now(), status: 'Aktif', kelas_nama: 'X-1' }, p));
         }
         return { ok: true, data: { pesan: 'Data siswa tersimpan (Demo).' } };
+      case 'siswa.toggleBukuInduk': DB.settings.BUKU_INDUK_BUKA = p.buka ? 'ya' : 'tidak'; return { ok: true, data: { buka: !!p.buka, pesan: p.buka ? 'Buku Induk dibuka (Demo).' : 'Buku Induk ditutup (Demo).' } };
+      case 'siswa.importPelengkap': return { ok: true, data: { updated: (p.rows || []).length, skipped: 0, ditolak: [] } };
       case 'ortu.list': return { ok: true, data: DB.ortu };
       case 'kelas.list': return { ok: true, data: DB.kelas };
       case 'mapel.list': return { ok: true, data: DB.mapel };

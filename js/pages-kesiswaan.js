@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  // 1. BUKU INDUK SISWA
+  // 1. BUKU INDUK SISWA (Data Awal Wajib + Data Pelengkap + Foto + Impor Pelengkap + Sakelar Buka/Tutup)
   Router.daftar('siswa', {
     judul: 'Buku Induk Siswa',
     muat: function () { return [['siswa.list', {}], ['kelas.list', {}]]; },
@@ -15,41 +15,189 @@
         var rows = h[0] || [], kelas = h[1] || [];
         var isSuper = Sesi.punyaPeran(['operator', 'admin']);
         var isWali = Sesi.punyaPeran(['wali_kelas']);
+        var isSiswaOnly = Sesi.punyaPeran(['siswa']) && !isSuper && !isWali;
+        var stPub = (Sesi.boot && Sesi.boot.settingsPublik) || {};
+        var bukuBuka = String(stPub.BUKU_INDUK_BUKA || 'ya') !== 'tidak';
+        var canEditAny = isSuper || ((isWali || isSiswaOnly) && bukuBuka);
+
+        var statusBadge = '<span class="badge ' + (bukuBuka ? 'ok' : 'bad') + '">' + (bukuBuka ? 'Isian Buku Induk: DIBUKA' : 'Isian Buku Induk: DITUTUP') + '</span>';
+        var bannerClosed = (!isSuper && (isWali || isSiswaOnly) && !bukuBuka)
+          ? '<div class="alert warn">Pengisian dan pembaruan data pelengkap Buku Induk Siswa saat ini sedang <b>ditutup</b> oleh Operator/Admin.</div>' : '';
+
         ctx.el.innerHTML =
-          '<div class="page-h"><div><h1>Buku Induk Siswa</h1><p>Profil lengkap, kontak orang tua, status mutasi, dan riwayat poin siswa.</p></div>' +
+          '<div class="page-h"><div><h1>Buku Induk Siswa</h1><p>Data pokok, foto siswa, biodata lengkap, orang tua/wali, profil fisik, dan prestasi siswa.</p></div>' +
             '<div class="row">' +
+              statusBadge +
+              (isSuper ? '<button class="btn sm ' + (bukuBuka ? 'red' : 'green') + '" id="btnToggleBi">' + (bukuBuka ? 'Tutup Isian' : 'Buka Isian') + '</button>' : '') +
               (isSuper ? '<button class="btn primary" id="btnAddSis">' + ikon('plus', 18) + ' Tambah Siswa</button>' : '') +
-              '<button class="btn soft" id="btnExpSis">' + ikon('download', 16) + ' Ekspor CSV</button>' +
+              ((isSuper || (isWali && bukuBuka)) ? '<label class="btn soft" style="margin:0">' + ikon('upload', 16) + ' Impor Pelengkap (CSV)<input type="file" id="inImpPel" accept=".csv,.txt" hidden></label><button class="btn sm" id="btnTplPel">' + ikon('download', 15) + ' Template Pelengkap</button>' : '') +
+              (!isSiswaOnly ? '<button class="btn soft" id="btnExpSis">' + ikon('download', 16) + ' Ekspor CSV</button>' : '') +
             '</div></div>' +
-          '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>NIS</th><th>Nama Lengkap</th><th>JK</th><th>Kelas</th><th>No. HP</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+          bannerClosed +
+          '<div id="impPelBox"></div>' +
+          '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Foto</th><th>NIS / NISN</th><th>Nama Lengkap</th><th>JK</th><th>Kelas</th><th>Email Sekolah</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
             (rows.length ? rows.map(function (s) {
-              return '<tr><td>' + esc(s.nis) + '</td><td><b>' + esc(s.nama) + '</b><br><small style="color:var(--muted)">NISN ' + esc(s.nisn || '-') + '</small></td><td>' + esc(s.jk || '-') + '</td><td><span class="badge info">' + esc(s.kelas_nama) + '</span></td><td>' + esc(s.no_hp || '-') + '</td><td><span class="badge ' + (s.status === 'Aktif' ? 'ok' : 'warn') + '">' + esc(s.status || 'Aktif') + '</span></td>' +
-                '<td><button class="btn sm soft" data-det="' + esc(s.id) + '">Detail</button>' +
-                ((isSuper || isWali) ? ' <button class="btn sm" data-ed="' + esc(s.id) + '">Ubah</button>' : '') + '</td></tr>';
-            }).join('') : '<tr><td colspan="7" class="empty-state">Belum ada data siswa.</td></tr>') +
+              var fotoHtml = s.foto_id
+                ? '<img src="https://drive.google.com/thumbnail?id=' + esc(s.foto_id) + '&sz=w120" alt="Foto" style="width:36px;height:36px;border-radius:50%;object-fit:cover">'
+                : '<div class="avatar" style="width:36px;height:36px;font-size:0.78rem">' + esc(String(s.nama || 'S').slice(0, 2).toUpperCase()) + '</div>';
+              return '<tr><td>' + fotoHtml + '</td><td><b>' + esc(s.nis) + '</b><br><small style="color:var(--muted)">' + esc(s.nisn || '-') + '</small></td>' +
+                '<td><b>' + esc(s.nama) + '</b></td><td>' + esc(s.jk || '-') + '</td><td><span class="badge info">' + esc(s.kelas_nama) + '</span></td>' +
+                '<td style="font-size:0.82rem">' + esc(s.email || '-') + '</td>' +
+                '<td><span class="badge ' + (s.status === 'Aktif' ? 'ok' : 'warn') + '">' + esc(s.status || 'Aktif') + '</span></td>' +
+                '<td><div class="row"><button class="btn sm soft" data-det="' + esc(s.id) + '">Lihat</button>' +
+                (canEditAny ? '<button class="btn sm primary" data-ed="' + esc(s.id) + '">' + (isSiswaOnly ? 'Lengkapi Data' : 'Ubah') + '</button>' : '') + '</div></td></tr>';
+            }).join('') : '<tr><td colspan="8" class="empty-state">Belum ada data siswa.</td></tr>') +
           '</tbody></table></div></div>';
 
         ctx.nanti(function (root) {
+          var bt = root.querySelector('#btnToggleBi');
+          if (bt) bt.onclick = function () {
+            T('siswa.toggleBukuInduk', { buka: !bukuBuka }).then(function (r) {
+              if (Sesi.boot && Sesi.boot.settingsPublik) Sesi.boot.settingsPublik.BUKU_INDUK_BUKA = r.buka ? 'ya' : 'tidak';
+              UI.toast(r.pesan, 'ok'); Router.muatUlang();
+            }).catch(function (er) { UI.toast(er.message, 'bad'); });
+          };
+
           var be = root.querySelector('#btnExpSis');
-          if (be) be.onclick = function () { UI.exportCsv('buku-induk-siswa.csv', ['nis', 'nisn', 'nama', 'jk', 'kelas_nama', 'no_hp', 'email', 'status'], rows); };
+          if (be) be.onclick = function () {
+            UI.exportCsv('buku-induk-siswa.csv', [
+              'nis', 'nisn', 'nama', 'jk', 'kelas_nama', 'email', 'nik', 'npsn_asal', 'sekolah_asal',
+              'tempat_lahir', 'tgl_lahir', 'agama', 'berkebutuhan_khusus', 'alamat', 'transportasi', 'jenis_tinggal', 'no_hp', 'email_pribadi',
+              'ayah_nama', 'ayah_tahun_lahir', 'ayah_kebutuhan_khusus', 'ayah_pekerjaan', 'ayah_pendidikan', 'ayah_penghasilan', 'ayah_hp',
+              'ibu_nama', 'ibu_tahun_lahir', 'ibu_kebutuhan_khusus', 'ibu_pekerjaan', 'ibu_pendidikan', 'ibu_penghasilan', 'ibu_hp',
+              'wali_nama', 'wali_tahun_lahir', 'wali_pekerjaan', 'wali_pendidikan', 'wali_penghasilan', 'wali_hp',
+              'tinggi_badan', 'berat_badan', 'jarak_sekolah', 'waktu_tempuh', 'jumlah_saudara', 'status'
+            ], rows);
+          };
+
+          var tplBtn = root.querySelector('#btnTplPel');
+          if (tplBtn) tplBtn.onclick = function () {
+            UI.exportCsv('template-pelengkap-buku-induk.csv', [
+              'nis', 'nisn', 'email', 'nik', 'npsn_asal', 'sekolah_asal', 'tempat_lahir', 'tgl_lahir', 'agama',
+              'berkebutuhan_khusus', 'alamat', 'transportasi', 'jenis_tinggal', 'no_hp', 'email_pribadi',
+              'ayah_nama', 'ayah_tahun_lahir', 'ayah_kebutuhan_khusus', 'ayah_pekerjaan', 'ayah_pendidikan', 'ayah_penghasilan', 'ayah_hp',
+              'ibu_nama', 'ibu_tahun_lahir', 'ibu_kebutuhan_khusus', 'ibu_pekerjaan', 'ibu_pendidikan', 'ibu_penghasilan', 'ibu_hp',
+              'wali_nama', 'wali_tahun_lahir', 'wali_pekerjaan', 'wali_pendidikan', 'wali_penghasilan', 'wali_hp',
+              'tinggi_badan', 'berat_badan', 'jarak_sekolah', 'waktu_tempuh', 'jumlah_saudara'
+            ], [{
+              nis: '13748', nisn: '0114313423', email: 'ula-1234@sman1mojosari.sch.id', nik: '3516064601110001',
+              npsn_asal: '30502467', sekolah_asal: 'SMPN 2 PUNGGING', tempat_lahir: 'MOJOKERTO', tgl_lahir: '2011-01-06',
+              agama: 'Islam', berkebutuhan_khusus: 'Tidak ada', alamat: 'Bangun', transportasi: 'Mobil/bus antar jemput',
+              jenis_tinggal: 'Bersama orang tua', no_hp: '08123456789', email_pribadi: 'contoh@smp.belajar.id',
+              ayah_nama: 'MOH. ABD. MUNTOLIB', ayah_tahun_lahir: '1987', ayah_kebutuhan_khusus: 'Tidak ada',
+              ayah_pekerjaan: 'Karyawan Swasta', ayah_pendidikan: 'SMA / sederajat', ayah_penghasilan: 'Rp1.000.001 s.d. Rp3.000.000', ayah_hp: '081200001111',
+              ibu_nama: 'RAHMA HALIMATUZZAHRO', ibu_tahun_lahir: '1990', ibu_kebutuhan_khusus: 'Tidak ada',
+              ibu_pekerjaan: 'Tidak bekerja', ibu_pendidikan: 'SMA / sederajat', ibu_penghasilan: 'Tidak Berpenghasilan', ibu_hp: '081200002222',
+              wali_nama: '', wali_tahun_lahir: '', wali_pekerjaan: '', wali_pendidikan: '', wali_penghasilan: '', wali_hp: '',
+              tinggi_badan: '154', berat_badan: '46', jarak_sekolah: '2', waktu_tempuh: '8', jumlah_saudara: '0'
+            }]);
+          };
+
+          var impIn = root.querySelector('#inImpPel');
+          if (impIn) impIn.onchange = function (ev) {
+            var f = ev.target.files[0]; if (!f) return;
+            var rd = new FileReader();
+            rd.onload = function () {
+              var csvRows = UI.parseCsv(rd.result);
+              if (!csvRows.length) { UI.toast('Berkas CSV kosong.', 'bad'); return; }
+              T('siswa.importPelengkap', { rows: csvRows, dryRun: true }).then(function (r) {
+                var box = root.querySelector('#impPelBox');
+                box.innerHTML = '<div class="alert info">Pratinjau Pelengkap: <b>' + r.updated + '</b> siswa akan diperbarui, <b>' + r.skipped + '</b> dilewati, <b>' + (r.ditolak || []).length + '</b> tidak cocok. ' +
+                  (r.updated > 0 ? '<button class="btn sm primary" id="btnGoPel" style="margin-left:8px">Simpan Sekarang</button>' : '') + '</div>';
+                var go = box.querySelector('#btnGoPel');
+                if (go) go.onclick = function () {
+                  T('siswa.importPelengkap', { rows: csvRows, dryRun: false }).then(function () {
+                    UI.toast('Data pelengkap Buku Induk berhasil diimpor!', 'ok'); Router.muatUlang();
+                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+              }).catch(function (er) { UI.toast(er.message, 'bad'); });
+            };
+            rd.readAsText(f);
+          };
 
           var openForm = function (s) {
-            UI.modal(s ? 'Ubah Data Siswa' : 'Tambah Siswa Baru', '<form id="fSis">' +
+            var inp = function (lbl, nm, val, tp, dis) {
+              return '<div class="field"><label>' + lbl + '</label><input type="' + (tp || 'text') + '" name="' + nm + '" value="' + esc(val || '') + '"' + (dis ? ' disabled' : '') + '></div>';
+            };
+            var prList = [];
+            try { prList = s && s.prestasi_json ? JSON.parse(s.prestasi_json) : []; } catch (e) { }
+            if (!Array.isArray(prList)) prList = [];
+
+            UI.modal(s ? ('Buku Induk: ' + s.nama) : 'Tambah Akun Siswa (Data Awal Wajib)', '<form id="fSis">' +
               (s ? '<input type="hidden" name="id" value="' + esc(s.id) + '">' : '') +
-              (isSuper ? '<div class="grid-2"><div class="field"><label>NIS</label><input name="nis" value="' + esc(s ? s.nis : '') + '" required></div><div class="field"><label>NISN</label><input name="nisn" value="' + esc(s ? s.nisn : '') + '"></div></div>' +
-                '<div class="field"><label>Nama Lengkap</label><input name="nama" value="' + esc(s ? s.nama : '') + '" required></div>' +
-                '<div class="grid-3"><div class="field"><label>JK</label><select name="jk"><option value="L" ' + (s && s.jk === 'L' ? 'selected' : '') + '>L</option><option value="P" ' + (s && s.jk === 'P' ? 'selected' : '') + '>P</option></select></div>' +
-                '<div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '" ' + (s && s.kelas_id === k.id ? 'selected' : '') + '>' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-                '<div class="field"><label>Status</label><select name="status"><option>Aktif</option><option>Mutasi</option><option>Lulus</option></select></div></div>' : '<div class="alert info">Wali Kelas hanya dapat mengubah data pribadi yang diizinkan di rombel perwalian.</div>') +
-              '<div class="grid-2"><div class="field"><label>No. HP</label><input name="no_hp" value="' + esc(s ? s.no_hp : '') + '"></div><div class="field"><label>Email</label><input name="email" value="' + esc(s ? s.email : '') + '"></div></div>' +
-              '<div class="field"><label>Alamat</label><input name="alamat" value="' + esc(s ? s.alamat : '') + '"></div>' +
-              '<button class="btn primary" type="submit">Simpan Data</button></form>', {
+              '<h4 style="margin:0 0 8px;color:var(--primary)">1. Data Pokok Akun Siswa (Wajib)</h4>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Nama Lengkap *</label><input name="nama" value="' + esc(s ? s.nama : '') + '" ' + (isSuper ? 'required' : 'disabled') + '></div>' +
+                '<div class="field"><label>Email Sekolah (@sman1mojosari.sch.id) *</label><input type="email" name="email" value="' + esc(s ? s.email : '') + '" ' + (isSuper ? 'required' : 'disabled') + '></div>' +
+              '</div>' +
+              '<div class="grid-3">' +
+                '<div class="field"><label>NIS *</label><input name="nis" value="' + esc(s ? s.nis : '') + '" ' + (isSuper ? 'required' : 'disabled') + '></div>' +
+                '<div class="field"><label>NISN *</label><input name="nisn" value="' + esc(s ? s.nisn : '') + '" ' + (isSuper ? 'required' : 'disabled') + '></div>' +
+                '<div class="field"><label>Jenis Kelamin *</label><select name="jk" ' + (isSuper ? '' : 'disabled') + '><option value="Laki-laki" ' + (s && (s.jk === 'L' || s.jk === 'Laki-laki') ? 'selected' : '') + '>Laki-laki</option><option value="Perempuan" ' + (s && (s.jk === 'P' || s.jk === 'Perempuan') ? 'selected' : '') + '>Perempuan</option></select></div>' +
+              '</div>' +
+              (isSuper ? '<div class="grid-2"><div class="field"><label>Kelas / Rombel</label><select name="kelas_id"><option value="">— Belum Ada —</option>' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '" ' + (s && s.kelas_id === k.id ? 'selected' : '') + '>' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
+                '<div class="field"><label>Status</label><select name="status"><option ' + (!s || s.status === 'Aktif' ? 'selected' : '') + '>Aktif</option><option ' + (s && s.status === 'Mutasi' ? 'selected' : '') + '>Mutasi</option><option ' + (s && s.status === 'Lulus' ? 'selected' : '') + '>Lulus</option></select></div></div>' : '') +
+
+              (s ? (
+                '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0">' +
+                '<h4 style="margin:0 0 8px;color:var(--primary)">2. Foto &amp; Data Pribadi Pelengkap</h4>' +
+                '<div class="field"><label>Upload Foto Siswa (JPG/PNG ke Google Drive, maks 5 MB)</label><input type="file" id="inSisFoto" accept="image/*"></div>' +
+                '<div class="grid-3">' + inp('NIK', 'nik', s.nik) + inp('NPSN Sekolah Asal', 'npsn_asal', s.npsn_asal) + inp('Nama Sekolah Asal', 'sekolah_asal', s.sekolah_asal) + '</div>' +
+                '<div class="grid-3">' + inp('Tempat Lahir', 'tempat_lahir', s.tempat_lahir) + inp('Tanggal Lahir', 'tgl_lahir', s.tgl_lahir, 'date') + inp('Agama', 'agama', s.agama) + '</div>' +
+                '<div class="grid-3">' + inp('Berkebutuhan Khusus', 'berkebutuhan_khusus', s.berkebutuhan_khusus || 'Tidak ada') + inp('Alat Transportasi', 'transportasi', s.transportasi) + inp('Jenis Tinggal', 'jenis_tinggal', s.jenis_tinggal) + '</div>' +
+                '<div class="grid-2">' + inp('No. HP Siswa', 'no_hp', s.no_hp) + inp('Email Pribadi', 'email_pribadi', s.email_pribadi, 'email') + '</div>' +
+                inp('Alamat Tempat Tinggal', 'alamat', s.alamat) +
+
+                '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0">' +
+                '<h4 style="margin:0 0 8px;color:var(--primary)">3. Data Ayah</h4>' +
+                '<div class="grid-3">' + inp('Nama Ayah', 'ayah_nama', s.ayah_nama) + inp('Tahun Lahir', 'ayah_tahun_lahir', s.ayah_tahun_lahir) + inp('No. HP Ayah', 'ayah_hp', s.ayah_hp) + '</div>' +
+                '<div class="grid-3">' + inp('Pekerjaan', 'ayah_pekerjaan', s.ayah_pekerjaan) + inp('Pendidikan', 'ayah_pendidikan', s.ayah_pendidikan) + inp('Penghasilan Bulanan', 'ayah_penghasilan', s.ayah_penghasilan) + '</div>' +
+                inp('Berkebutuhan Khusus (Ayah)', 'ayah_kebutuhan_khusus', s.ayah_kebutuhan_khusus || 'Tidak ada') +
+
+                '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0">' +
+                '<h4 style="margin:0 0 8px;color:var(--primary)">4. Data Ibu</h4>' +
+                '<div class="grid-3">' + inp('Nama Ibu', 'ibu_nama', s.ibu_nama) + inp('Tahun Lahir', 'ibu_tahun_lahir', s.ibu_tahun_lahir) + inp('No. HP Ibu', 'ibu_hp', s.ibu_hp) + '</div>' +
+                '<div class="grid-3">' + inp('Pekerjaan', 'ibu_pekerjaan', s.ibu_pekerjaan) + inp('Pendidikan', 'ibu_pendidikan', s.ibu_pendidikan) + inp('Penghasilan Bulanan', 'ibu_penghasilan', s.ibu_penghasilan) + '</div>' +
+                inp('Berkebutuhan Khusus (Ibu)', 'ibu_kebutuhan_khusus', s.ibu_kebutuhan_khusus || 'Tidak ada') +
+
+                '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0">' +
+                '<h4 style="margin:0 0 8px;color:var(--primary)">5. Data Wali (opsional)</h4>' +
+                '<div class="grid-3">' + inp('Nama Wali', 'wali_nama', s.wali_nama) + inp('Tahun Lahir', 'wali_tahun_lahir', s.wali_tahun_lahir) + inp('No. HP Wali', 'wali_hp', s.wali_hp) + '</div>' +
+                '<div class="grid-3">' + inp('Pekerjaan', 'wali_pekerjaan', s.wali_pekerjaan) + inp('Pendidikan', 'wali_pendidikan', s.wali_pendidikan) + inp('Penghasilan', 'wali_penghasilan', s.wali_penghasilan) + '</div>' +
+
+                '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0">' +
+                '<h4 style="margin:0 0 8px;color:var(--primary)">6. Profil Siswa &amp; Prestasi</h4>' +
+                '<div class="grid-3">' + inp('Tinggi Badan (cm)', 'tinggi_badan', s.tinggi_badan, 'number') + inp('Berat Badan (kg)', 'berat_badan', s.berat_badan, 'number') + inp('Jarak ke Sekolah (km)', 'jarak_sekolah', s.jarak_sekolah, 'number') + '</div>' +
+                '<div class="grid-2">' + inp('Waktu Tempuh (menit)', 'waktu_tempuh', s.waktu_tempuh, 'number') + inp('Jumlah Saudara Kandung', 'jumlah_saudara', s.jumlah_saudara, 'number') + '</div>' +
+                '<div class="field"><label>Prestasi Siswa (format per baris: Jenis | Tingkat | Nama Prestasi | Tahun | Penyelenggara)</label>' +
+                  '<textarea id="inSisPrestasi" placeholder="Contoh: Akademik | Kabupaten | Juara 1 OSN Matematika | 2026 | Dinas Pendidikan">' + esc(prList.map(function (p) { return [p.jenis, p.tingkat, p.nama, p.tahun, p.penyelenggara].join(' | '); }).join('\n')) + '</textarea></div>'
+              ) : '<p style="font-size:0.84rem;color:var(--muted)">Data pelengkap (NIK, sekolah asal, data orang tua, profil fisik, foto, prestasi) dapat dilengkapi setelah akun dibuat.</p>') +
+
+              '<button class="btn primary" type="submit">Simpan Buku Induk</button></form>', {
+              wide: true,
               onOpen: function (m, tutup) {
                 m.querySelector('#fSis').onsubmit = function (e) {
                   e.preventDefault();
-                  T('siswa.save', Object.fromEntries(new FormData(e.target))).then(function (r) {
+                  var btn = e.target.querySelector('[type="submit"]');
+                  btn.disabled = true; btn.textContent = 'Menyimpan…';
+                  var fd = Object.fromEntries(new FormData(e.target));
+                  var prEl = m.querySelector('#inSisPrestasi');
+                  if (prEl) {
+                    fd.prestasi_json = JSON.stringify(prEl.value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+                      var c = l.split('|').map(function (z) { return z.trim(); });
+                      return { jenis: c[0] || '', tingkat: c[1] || '', nama: c[2] || '', tahun: c[3] || '', penyelenggara: c[4] || '' };
+                    }));
+                  }
+                  var fFoto = m.querySelector('#inSisFoto') && m.querySelector('#inSisFoto').files[0];
+                  UI.uploadDrive(fFoto, 'foto').then(function (up) {
+                    if (up && up.file_id) fd.foto_id = up.file_id;
+                    return T('siswa.save', fd);
+                  }).then(function (r) {
                     UI.toast(r.pesan, 'ok'); tutup(); Router.muatUlang();
-                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                  }).catch(function (er) {
+                    btn.disabled = false; btn.textContent = 'Simpan Buku Induk';
+                    UI.toast(er.message, 'bad');
+                  });
                 };
               }
             });
@@ -64,9 +212,31 @@
             var db = ev.target.closest('[data-det]');
             if (db) {
               Q('siswa.detail', { id: db.getAttribute('data-det') }).then(function (d) {
-                UI.modal('Profil Siswa: ' + d.siswa.nama,
-                  '<div class="grid-2"><div><p><b>NIS / NISN:</b> ' + esc(d.siswa.nis + ' / ' + (d.siswa.nisn || '-')) + '</p><p><b>Kelas:</b> ' + esc(d.siswa.kelas_nama) + '</p><p><b>Alamat:</b> ' + esc(d.siswa.alamat || '-') + '</p></div>' +
-                  '<div><p><b>Poin Prestasi:</b> <span class="badge ok">+' + d.totalPrestasi + '</span></p><p><b>Poin Pelanggaran:</b> <span class="badge bad">' + d.totalPelanggaran + '</span></p><p><b>Orang Tua:</b> ' + esc(d.orangTua ? d.orangTua.nama + ' (' + d.orangTua.kontak + ')' : '-') + '</p></div></div>');
+                var s = d.siswa;
+                var pr = []; try { pr = s.prestasi_json ? JSON.parse(s.prestasi_json) : []; } catch (e) { }
+                var kv = function (k, v) { return '<div><b>' + k + ':</b> ' + esc(v || '-') + '</div>'; };
+                UI.modal('Lembar Buku Induk: ' + s.nama,
+                  '<div class="row" style="align-items:flex-start;gap:16px;margin-bottom:14px">' +
+                    (s.foto_id ? '<img src="https://drive.google.com/thumbnail?id=' + esc(s.foto_id) + '&sz=w300" style="width:96px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">' : '') +
+                    '<div style="flex:1"><div class="grid-2">' + kv('Nama Lengkap', s.nama) + kv('NIS / NISN', s.nis + ' / ' + (s.nisn || '-')) + kv('Jenis Kelamin', s.jk) + kv('Email Sekolah', s.email) + kv('Kelas', s.kelas_nama) + kv('Status', s.status) + '</div></div>' +
+                  '</div>' +
+                  '<div class="grid-2" style="font-size:0.86rem;gap:8px">' +
+                    kv('NIK', s.nik) + kv('Sekolah Asal', (s.sekolah_asal || '-') + (s.npsn_asal ? ' (' + s.npsn_asal + ')' : '')) +
+                    kv('TTL', (s.tempat_lahir || '-') + ', ' + (s.tgl_lahir || '-')) + kv('Agama', s.agama) +
+                    kv('Berkebutuhan Khusus', s.berkebutuhan_khusus) + kv('Transportasi', s.transportasi) +
+                    kv('Jenis Tinggal', s.jenis_tinggal) + kv('Alamat', s.alamat) +
+                    kv('No. HP', s.no_hp) + kv('Email Pribadi', s.email_pribadi) +
+                  '</div>' +
+                  '<hr style="border:none;border-top:1px solid var(--line);margin:12px 0">' +
+                  '<div class="grid-3" style="font-size:0.84rem">' +
+                    '<div><b>DATA AYAH</b><br>' + esc(s.ayah_nama || '-') + ' (' + esc(s.ayah_tahun_lahir || '-') + ')<br>' + esc(s.ayah_pekerjaan || '-') + ' · ' + esc(s.ayah_pendidikan || '-') + '<br>' + esc(s.ayah_penghasilan || '-') + '<br>HP: ' + esc(s.ayah_hp || '-') + '</div>' +
+                    '<div><b>DATA IBU</b><br>' + esc(s.ibu_nama || '-') + ' (' + esc(s.ibu_tahun_lahir || '-') + ')<br>' + esc(s.ibu_pekerjaan || '-') + ' · ' + esc(s.ibu_pendidikan || '-') + '<br>' + esc(s.ibu_penghasilan || '-') + '<br>HP: ' + esc(s.ibu_hp || '-') + '</div>' +
+                    '<div><b>DATA WALI</b><br>' + esc(s.wali_nama || '-') + '<br>' + esc(s.wali_pekerjaan || '-') + '<br>HP: ' + esc(s.wali_hp || '-') + '</div>' +
+                  '</div>' +
+                  '<hr style="border:none;border-top:1px solid var(--line);margin:12px 0">' +
+                  '<div style="font-size:0.85rem"><b>PROFIL FISIK:</b> Tinggi ' + esc(s.tinggi_badan || '-') + ' cm · Berat ' + esc(s.berat_badan || '-') + ' kg · Jarak ' + esc(s.jarak_sekolah || '-') + ' km · Waktu ' + esc(s.waktu_tempuh || '-') + ' menit · Saudara ' + esc(s.jumlah_saudara || '0') + '</div>' +
+                  (pr.length ? '<div style="margin-top:10px"><b>PRESTASI SISWA:</b><ul style="margin:4px 0 0;padding-left:18px">' + pr.map(function (p) { return '<li>' + esc(p.jenis + ' (' + p.tingkat + '): ' + p.nama + ' — ' + p.tahun + ' / ' + p.penyelenggara) + '</li>'; }).join('') + '</ul></div>' : '') +
+                  '<div class="row no-print" style="margin-top:14px"><button class="btn soft" onclick="window.print()">' + ikon('printer', 16) + ' Cetak Buku Induk</button></div>', { wide: true });
               });
             }
           });
