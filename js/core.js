@@ -43,7 +43,7 @@
   var BACA = {};
   ('auth.config auth.boot dash.data search.global user.list guru.list siswa.list siswa.detail ' +
    'ortu.list kelas.list mapel.list jadwal.list penugasan.list presensi.list jurnal.list ' +
-   'materi.list tugas.list ekskul.list projek.list nilai.list leger.get rapor.get ' +
+   'materi.list tugas.list ekskul.list projek.list nilai.list nilai.rekapMapel leger.get rapor.get ' +
    'poin.kategoriList poin.list tatib.list pembinaan.list bk.konselingList bk.programList ' +
    'bk.ringkasanWali ortu.anak laporan.list pengumuman.list kalender.list notif.inapp ' +
    'sistem.pengaturanGet sistem.rahasiaStatus sistem.logList sistem.cbtStatus migrasi.pindai'

@@ -306,6 +306,14 @@
       case 'ekskul.daftar': return { ok: true, data: { pesan: 'Berhasil mendaftar ekskul (Demo)!' } };
       case 'projek.list': return { ok: true, data: DB.projek };
       case 'nilai.list': return { ok: true, data: DB.nilai };
+      case 'nilai.rekapMapel':
+        return { ok: true, data: {
+          semester: 'Ganjil', mapel: 'Matematika',
+          rows: DB.siswa.filter(function (s) { return !p.kelas_id || s.kelas_id === p.kelas_id; }).map(function (s) {
+            return { siswa_id: s.id, nis: s.nis, nama: s.nama, formatif: 85, sumatif: 88, sts: 84, sas: 86, akhir: 87, predikat: 'B', dikirim_wali: false };
+          })
+        } };
+      case 'nilai.kirimWali': return { ok: true, data: { pesan: 'Nilai berhasil dikirim ke Wali Kelas (Demo).' } };
       case 'nilai.saveBatch':
         (p.items || []).forEach(function (it) {
           var ex = DB.nilai.filter(function (n) { return n.siswa_id === it.siswa_id && n.mapel_id === it.mapel_id && n.jenis === it.jenis; })[0];

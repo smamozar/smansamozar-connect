@@ -18,13 +18,29 @@
         if (ctx.basi()) return;
         var kelas = h[0] || [], mapel = h[1] || [], siswa = h[2] || [];
         var canInput = Sesi.punyaPeran(['operator', 'admin', 'guru_mapel', 'wali_kelas']);
+        var canLegerRapor = Sesi.punyaPeran(['operator', 'admin', 'kepsek', 'wali_kelas']);
+        var canRapor = canLegerRapor || Sesi.punyaPeran(['siswa', 'ortu']);
+
+        if (stTab === 'leger' && !canLegerRapor) stTab = 'input';
+        if (stTab === 'rapor' && !canRapor) stTab = 'input';
+        window.HST.nilaiTab = stTab;
+
+        var klsIn = kelas, mplIn = mapel;
+        if (!Sesi.punyaPeran(['operator', 'admin'])) {
+          var pen = (Sesi.boot && Sesi.boot.penugasan) || [];
+          var kSet = {}, mSet = {};
+          pen.forEach(function (x) { if (x.kelas_id) kSet[x.kelas_id] = true; if (x.mapel_id) mSet[x.mapel_id] = true; });
+          klsIn = kelas.filter(function (k) { return kSet[k.id]; });
+          mplIn = mapel.filter(function (m) { return mSet[m.id]; });
+        }
 
         ctx.el.innerHTML =
-          '<div class="page-h"><div><h1>Buku Nilai, Leger & Rapor</h1><p>Formatif, Sumatif Lingkup Materi, dan SAS dengan bobot otomatis sesuai Pengaturan.</p></div></div>' +
+          '<div class="page-h"><div><h1>' + (canLegerRapor ? 'Buku Nilai, Leger & Rapor' : 'Penilaian Mata Pelajaran') + '</h1><p>Formatif, Sumatif, Sumatif Tengah Semester (STS), dan Sumatif Akhir Semester (SAS).</p></div></div>' +
           '<div class="tabs no-print">' +
             (canInput ? '<button class="tab-btn ' + (stTab === 'input' ? 'active' : '') + '" data-tab="input">Input Nilai</button>' : '') +
-            (!Sesi.punyaPeran(['siswa', 'ortu']) ? '<button class="tab-btn ' + (stTab === 'leger' ? 'active' : '') + '" data-tab="leger">Leger Kelas</button>' : '') +
-            '<button class="tab-btn ' + (stTab === 'rapor' ? 'active' : '') + '" data-tab="rapor">Pratinjau & Cetak Rapor</button>' +
+            (canInput ? '<button class="tab-btn ' + (stTab === 'rekap' ? 'active' : '') + '" data-tab="rekap">Rekapitulasi Nilai</button>' : '') +
+            (canLegerRapor ? '<button class="tab-btn ' + (stTab === 'leger' ? 'active' : '') + '" data-tab="leger">Leger Kelas</button>' : '') +
+            (canRapor ? '<button class="tab-btn ' + (stTab === 'rapor' ? 'active' : '') + '" data-tab="rapor">Pratinjau & Cetak Rapor</button>' : '') +
           '</div>' +
           '<div id="nilaiBody"></div>';
 
@@ -35,21 +51,14 @@
           var body = root.querySelector('#nilaiBody');
 
           if (stTab === 'input' && canInput) {
-            var klsIn = kelas, mplIn = mapel;
-            if (!Sesi.punyaPeran(['operator', 'admin'])) {
-              var pen = (Sesi.boot && Sesi.boot.penugasan) || [];
-              var kSet = {}, mSet = {};
-              pen.forEach(function (x) { if (x.kelas_id) kSet[x.kelas_id] = true; if (x.mapel_id) mSet[x.mapel_id] = true; });
-              klsIn = kelas.filter(function (k) { return kSet[k.id]; });
-              mplIn = mapel.filter(function (m) { return mSet[m.id]; });
-            }
             body.innerHTML = '<div class="card"><div class="grid-3">' +
               '<div class="field"><label>Kelas</label><select id="inKls">' + (klsIn.length ? klsIn.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select></div>' +
               '<div class="field"><label>Mata Pelajaran</label><select id="inMpl">' + (mplIn.length ? mplIn.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select></div>' +
-              '<div class="field"><label>Jenis Nilai</label><select id="inJns"><option>Formatif</option><option selected>Sumatif</option><option>SAS</option></select></div></div>' +
+              '<div class="field"><label>Jenis Nilai</label><select id="inJns"><option value="Formatif">Formatif</option><option value="Sumatif" selected>Sumatif</option><option value="STS">Sumatif Tengah Semester (STS)</option><option value="SAS">Sumatif Akhir Semester (SAS)</option></select></div></div>' +
               '<div id="inGrid"></div></div>';
             var drawInput = function () {
               var kid = body.querySelector('#inKls').value, mid = body.querySelector('#inMpl').value, jns = body.querySelector('#inJns').value;
+              if (!kid || !mid) { body.querySelector('#inGrid').innerHTML = '<div class="alert warn">Anda belum memiliki penugasan kelas/mapel aktif.</div>'; return; }
               Promise.all([Q('siswa.list', { kelas_id: kid }), Q('nilai.list', { kelas_id: kid, mapel_id: mid })]).then(function (r) {
                 var sList = r[0] || [], nList = r[1] || [];
                 var mapN = {}; nList.forEach(function (n) { if (n.jenis === jns) mapN[n.siswa_id] = n.nilai; });
@@ -62,6 +71,7 @@
                   '</tbody></table></div>' +
                   '<div class="row" style="margin-top:14px;flex-wrap:wrap">' +
                     '<button class="btn primary" id="btnSaveNilai">Simpan Semua Nilai</button>' +
+                    '<button class="btn green" id="btnKirimWaliIn">' + ikon('send', 16) + ' Kirim ke Wali Kelas</button>' +
                     '<button class="btn soft" id="btnTplNilai">' + ikon('download', 16) + ' Templat CSV</button>' +
                     '<label class="btn soft" style="margin:0">' + ikon('upload', 16) + ' Impor CSV/Excel<input type="file" id="inCsvNilai" accept=".csv,.txt" hidden></label>' +
                   '</div><div id="impNilaiOut" style="margin-top:10px"></div>';
@@ -71,6 +81,12 @@
                     if (inp.value !== '') items.push({ siswa_id: inp.getAttribute('data-sid'), kelas_id: kid, mapel_id: mid, jenis: jns, label: jns, nilai: Number(inp.value) });
                   });
                   T('nilai.saveBatch', { items: items }).then(function (res) {
+                    UI.toast(res.pesan, 'ok');
+                  }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                };
+                body.querySelector('#btnKirimWaliIn').onclick = function () {
+                  if (!confirm('Kirim semua nilai tersimpan untuk kelas & mapel ini ke Wali Kelas?')) return;
+                  T('nilai.kirimWali', { kelas_id: kid, mapel_id: mid }).then(function (res) {
                     UI.toast(res.pesan, 'ok');
                   }).catch(function (er) { UI.toast(er.message, 'bad'); });
                 };
@@ -102,7 +118,59 @@
             drawInput();
           }
 
-          if (stTab === 'leger') {
+          if (stTab === 'rekap' && canInput) {
+            body.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px;flex-wrap:wrap">' +
+              '<div class="row"><select id="rkKls" style="padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff">' + (klsIn.length ? klsIn.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select>' +
+              '<select id="rkMpl" style="padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff">' + (mplIn.length ? mplIn.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') : '<option value="">Belum ada penugasan</option>') + '</select></div>' +
+              '<div class="row"><button class="btn soft" id="btnExpRekap">' + ikon('download', 16) + ' Ekspor ke Excel (CSV)</button>' +
+              '<button class="btn green" id="btnKirimWaliRk">' + ikon('send', 16) + ' Kirim ke Wali Kelas</button></div></div>' +
+              '<div id="rkTbl">Memuat rekapitulasi nilai…</div></div>';
+            var lastRekap = null;
+            var drawRekap = function () {
+              var kid = body.querySelector('#rkKls').value, mid = body.querySelector('#rkMpl').value;
+              if (!kid || !mid) { body.querySelector('#rkTbl').innerHTML = '<div class="alert warn">Belum ada penugasan kelas/mapel.</div>'; return; }
+              Q('nilai.rekapMapel', { kelas_id: kid, mapel_id: mid }).then(function (rk) {
+                lastRekap = rk;
+                body.querySelector('#rkTbl').innerHTML = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>NIS</th><th>Nama Siswa</th><th>Formatif</th><th>Sumatif</th><th>STS</th><th>SAS</th><th>Nilai Akhir</th><th>Predikat</th><th>Status Kirim</th></tr></thead><tbody>' +
+                  ((rk.rows || []).length ? rk.rows.map(function (r) {
+                    var stBadge = r.dikirim_wali ? '<span class="badge ok">Terkirim ke Walas</span>' : '<span class="badge gray">Draf</span>';
+                    return '<tr><td>' + esc(r.nis) + '</td><td><b>' + esc(r.nama) + '</b></td>' +
+                      '<td>' + (r.formatif !== null && r.formatif !== undefined ? r.formatif : '-') + '</td>' +
+                      '<td>' + (r.sumatif !== null && r.sumatif !== undefined ? r.sumatif : '-') + '</td>' +
+                      '<td>' + (r.sts !== null && r.sts !== undefined ? r.sts : '-') + '</td>' +
+                      '<td>' + (r.sas !== null && r.sas !== undefined ? r.sas : '-') + '</td>' +
+                      '<td><b>' + (r.akhir !== null && r.akhir !== undefined ? r.akhir : '-') + '</b></td>' +
+                      '<td><span class="badge info">' + esc(r.predikat || '-') + '</span></td>' +
+                      '<td>' + stBadge + '</td></tr>';
+                  }).join('') : '<tr><td colspan="9" class="empty-state">Belum ada siswa.</td></tr>') +
+                '</tbody></table></div>';
+              });
+            };
+            body.querySelector('#rkKls').onchange = drawRekap;
+            body.querySelector('#rkMpl').onchange = drawRekap;
+            body.querySelector('#btnExpRekap').onclick = function () {
+              if (!lastRekap || !lastRekap.rows) return;
+              UI.exportCsv('rekap-nilai-' + (lastRekap.mapel || 'mapel').replace(/\s+/g, '-').toLowerCase() + '.csv',
+                ['NIS', 'Nama', 'Formatif', 'Sumatif', 'STS', 'SAS', 'Nilai Akhir', 'Predikat', 'Status Kirim'],
+                lastRekap.rows.map(function (r) {
+                  return {
+                    NIS: r.nis, Nama: r.nama, Formatif: r.formatif ?? '', Sumatif: r.sumatif ?? '',
+                    STS: r.sts ?? '', SAS: r.sas ?? '', 'Nilai Akhir': r.akhir ?? '',
+                    Predikat: r.predikat || '-', 'Status Kirim': r.dikirim_wali ? 'Terkirim' : 'Draf'
+                  };
+                }));
+            };
+            body.querySelector('#btnKirimWaliRk').onclick = function () {
+              var kid = body.querySelector('#rkKls').value, mid = body.querySelector('#rkMpl').value;
+              if (!confirm('Kirim semua nilai tersimpan untuk kelas & mapel ini ke Wali Kelas?')) return;
+              T('nilai.kirimWali', { kelas_id: kid, mapel_id: mid }).then(function (res) {
+                UI.toast(res.pesan, 'ok'); drawRekap();
+              }).catch(function (er) { UI.toast(er.message, 'bad'); });
+            };
+            drawRekap();
+          }
+
+          if (stTab === 'leger' && canLegerRapor) {
             var klsLg = kelas;
             if (!Sesi.punyaPeran(['operator', 'admin', 'kepsek'])) {
               var penLg = (Sesi.boot && Sesi.boot.penugasan) || [];
@@ -140,7 +208,7 @@
             drawLeger();
           }
 
-          if (stTab === 'rapor') {
+          if (stTab === 'rapor' && canRapor) {
             var pickHtml = (!Sesi.punyaPeran(['siswa', 'ortu']) && siswa.length)
               ? '<select id="rpSiswa" style="padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff">' + siswa.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nama + ' (' + s.kelas_nama + ')') + '</option>'; }).join('') + '</select>'
               : '';
