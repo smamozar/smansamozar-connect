@@ -32,23 +32,24 @@
         kelas = diampu.kelas; mapel = diampu.mapel;
         var canEdit = Sesi.punyaPeran(['operator', 'admin', 'guru_mapel', 'wali_kelas']);
         ctx.el.innerHTML =
-          '<div class="page-h"><div><h1>Jadwal Pelajaran</h1><p>Jadwal mengajar dan belajar semester aktif.</p></div>' +
+          '<div class="page-h"><div><h1>Jadwal Pelajaran</h1><p>Jadwal mengajar &amp; belajar semester aktif (otomatis terhubung ke Presensi dan Prota/Promes).</p></div>' +
             (canEdit ? '<button class="btn primary" id="btnAddJdw">' + ikon('plus', 18) + ' Tambah Jadwal</button>' : '') +
           '</div>' +
-          '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Hari</th><th>Jam</th><th>Kelas</th><th>Mata Pelajaran</th><th>Guru</th><th>Ruang</th></tr></thead><tbody>' +
+          '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Hari</th><th>Jam</th><th>Kelas</th><th>Mata Pelajaran</th><th>Guru</th><th>Ruang</th>' + (canEdit ? '<th>Aksi</th>' : '') + '</tr></thead><tbody>' +
             (rows.length ? rows.map(function (j) {
-              return '<tr><td><b>' + esc(j.hari) + '</b></td><td>' + esc(j.jam_ke) + ' <small style="color:var(--muted)">(' + esc(j.jam_mulai || '') + '-' + esc(j.jam_selesai || '') + ')</small></td><td><span class="badge info">' + esc(j.kelas_nama) + '</span></td><td>' + esc(j.mapel_nama) + '</td><td>' + esc(j.guru_nama) + '</td><td>' + esc(j.ruang || '-') + '</td></tr>';
-            }).join('') : '<tr><td colspan="6" class="empty-state">Belum ada jadwal.</td></tr>') +
+              return '<tr><td><b>' + esc(j.hari) + '</b></td><td>' + esc(j.jam_ke) + ' <small style="color:var(--muted)">(' + esc(j.jam_mulai || '') + '-' + esc(j.jam_selesai || '') + ')</small></td><td><span class="badge info">' + esc(j.kelas_nama) + '</span></td><td>' + esc(j.mapel_nama) + '</td><td>' + esc(j.guru_nama) + '</td><td>' + esc(j.ruang || '-') + '</td>' +
+                (canEdit ? '<td><div class="row"><button class="btn sm soft" data-presjdw="' + esc(j.id) + '">Presensi</button><button class="btn sm" data-edjdw="' + esc(j.id) + '" title="Edit">' + ikon('edit', 14) + '</button><button class="btn sm" style="color:var(--logo-red)" data-deljdw="' + esc(j.id) + '" title="Hapus">' + ikon('trash', 14) + '</button></div></td>' : '') + '</tr>';
+            }).join('') : '<tr><td colspan="' + (canEdit ? 7 : 6) + '" class="empty-state">Belum ada jadwal.</td></tr>') +
           '</tbody></table></div></div>';
         ctx.nanti(function (root) {
-          var b = root.querySelector('#btnAddJdw');
-          if (b) b.onclick = function () {
-            UI.modal('Tambah Jadwal', '<form id="fJdw">' +
-              '<div class="grid-2"><div class="field"><label>Hari</label><select name="hari"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div>' +
-              '<div class="field"><label>Jam Ke</label><input name="jam_ke" placeholder="1-2" required></div></div>' +
-              '<div class="grid-2"><div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>Mapel</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
-              '<div class="grid-3"><div class="field"><label>Mulai</label><input name="jam_mulai" placeholder="07:00"></div><div class="field"><label>Selesai</label><input name="jam_selesai" placeholder="08:30"></div><div class="field"><label>Ruang</label><input name="ruang" placeholder="R.101"></div></div>' +
+          var openJdwModal = function (j) {
+            UI.modal(j ? 'Edit Jadwal' : 'Tambah Jadwal', '<form id="fJdw">' +
+              (j ? '<input type="hidden" name="id" value="' + esc(j.id) + '">' : '') +
+              '<div class="grid-2"><div class="field"><label>Hari</label><select name="hari">' + ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'].map(function (hr) { return '<option ' + (j && j.hari === hr ? 'selected' : '') + '>' + hr + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Jam Ke</label><input name="jam_ke" value="' + esc(j ? j.jam_ke : '') + '" placeholder="1-2" required></div></div>' +
+              '<div class="grid-2"><div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '" ' + (j && j.kelas_id === k.id ? 'selected' : '') + '>' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Mapel</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '" ' + (j && j.mapel_id === m.id ? 'selected' : '') + '>' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
+              '<div class="grid-3"><div class="field"><label>Mulai</label><input name="jam_mulai" value="' + esc(j ? j.jam_mulai : '') + '" placeholder="07:00"></div><div class="field"><label>Selesai</label><input name="jam_selesai" value="' + esc(j ? j.jam_selesai : '') + '" placeholder="08:30"></div><div class="field"><label>Ruang</label><input name="ruang" value="' + esc(j ? j.ruang : '') + '" placeholder="R.101"></div></div>' +
               '<button class="btn primary" type="submit">Simpan Jadwal</button></form>', {
               onOpen: function (m, tutup) {
                 m.querySelector('#fJdw').onsubmit = function (e) {
@@ -60,6 +61,19 @@
               }
             });
           };
+          var b = root.querySelector('#btnAddJdw');
+          if (b) b.onclick = function () { openJdwModal(null); };
+          root.addEventListener('click', function (ev) {
+            var pj = ev.target.closest('[data-presjdw]');
+            if (pj) { Router.pergi('presensi'); return; }
+            var ej = ev.target.closest('[data-edjdw]');
+            if (ej) { openJdwModal(rows.filter(function (x) { return x.id === ej.getAttribute('data-edjdw'); })[0]); return; }
+            var dj = ev.target.closest('[data-deljdw]');
+            if (dj) {
+              if (!confirm('Hapus jadwal ini?')) return;
+              T('jadwal.delete', { id: dj.getAttribute('data-deljdw') }).then(function (r) { UI.toast(r.pesan, 'ok'); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); });
+            }
+          });
         });
       });
     }
@@ -252,8 +266,9 @@
                 return '<div style="padding:12px 0;border-bottom:1px solid var(--line)">' +
                   '<div class="row" style="justify-content:space-between"><b>' + esc(m.judul) + '</b><span class="badge info">' + esc(m.mapel_nama) + '</span></div>' +
                   '<p style="margin:6px 0;font-size:0.88rem;color:var(--muted)">' + esc(m.deskripsi || '') + '</p>' +
-                  '<div class="row"><span class="badge gray">' + esc(m.kelas_nama) + '</span>' +
-                  (m.youtube_url ? '<a class="btn sm soft" href="' + esc(m.youtube_url) + '" target="_blank" rel="noopener">Tonton Video ↗</a>' : '') + '</div></div>';
+                  '<div class="row" style="justify-content:space-between"><div class="row"><span class="badge gray">' + esc(m.kelas_nama) + '</span>' +
+                  (m.youtube_url ? '<a class="btn sm soft" href="' + esc(m.youtube_url) + '" target="_blank" rel="noopener">Tonton Video ↗</a>' : '') + '</div>' +
+                  (canAdd ? '<div class="row"><button class="btn sm" data-edmtr="' + esc(m.id) + '" title="Edit">' + ikon('edit', 14) + '</button><button class="btn sm" style="color:var(--logo-red)" data-delmtr="' + esc(m.id) + '" title="Hapus">' + ikon('trash', 14) + '</button></div>' : '') + '</div></div>';
               }).join('') : '<div class="empty-state">Belum ada materi.</div>') +
             '</div>' +
             '<div class="card"><div class="card-h"><h3>Daftar Tugas</h3></div>' +
@@ -264,7 +279,7 @@
                   '<div class="row" style="justify-content:space-between"><span class="badge gray">' + esc(t.kelas_nama + ' · ' + t.mapel_nama) + '</span>' +
                   (isSiswa
                     ? '<button class="btn sm primary" data-kumpul="' + esc(t.id) + '">' + (t.pengumpulan_saya ? 'Kirim Ulang' : 'Kumpulkan') + '</button>'
-                    : '<span class="badge ok">' + (t.jumlah_kumpul || 0) + ' terkumpul</span>') + '</div></div>';
+                    : '<div class="row"><span class="badge ok">' + (t.jumlah_kumpul || 0) + ' terkumpul</span><button class="btn sm" data-edtgs="' + esc(t.id) + '" title="Edit">' + ikon('edit', 14) + '</button><button class="btn sm" style="color:var(--logo-red)" data-deltgs="' + esc(t.id) + '" title="Hapus">' + ikon('trash', 14) + '</button></div>') + '</div></div>';
               }).join('') : '<div class="empty-state">Belum ada tugas.</div>') +
             '</div>' +
           '</div>' +
@@ -334,14 +349,14 @@
               }
             });
           });
-          var bm = root.querySelector('#btnAddMtr');
-          if (bm) bm.onclick = function () {
-            UI.modal('Tambah Materi', '<form id="fMtr">' +
-              '<div class="field"><label>Judul Materi</label><input name="judul" required></div>' +
-              '<div class="grid-2"><div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>Mapel</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
-              '<div class="field"><label>Deskripsi</label><textarea name="deskripsi"></textarea></div>' +
-              '<div class="field"><label>Tautan YouTube (opsional)</label><input name="youtube_url" placeholder="https://www.youtube.com/watch?v=..."></div>' +
+          var openMtrModal = function (mObj) {
+            UI.modal(mObj ? 'Edit Materi' : 'Tambah Materi', '<form id="fMtr">' +
+              (mObj ? '<input type="hidden" name="id" value="' + esc(mObj.id) + '">' : '') +
+              '<div class="field"><label>Judul Materi</label><input name="judul" value="' + esc(mObj ? mObj.judul : '') + '" required></div>' +
+              '<div class="grid-2"><div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '" ' + (mObj && mObj.kelas_id === k.id ? 'selected' : '') + '>' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Mapel</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '" ' + (mObj && mObj.mapel_id === m.id ? 'selected' : '') + '>' + esc(m.nama) + '</option>'; }).join('') + '</select></div></div>' +
+              '<div class="field"><label>Deskripsi</label><textarea name="deskripsi">' + esc(mObj ? (mObj.deskripsi || '') : '') + '</textarea></div>' +
+              '<div class="field"><label>Tautan YouTube (opsional)</label><input name="youtube_url" value="' + esc(mObj ? (mObj.youtube_url || '') : '') + '" placeholder="https://www.youtube.com/watch?v=..."></div>' +
               '<button class="btn primary" type="submit">Simpan Materi</button></form>', {
               onOpen: function (m, tutup) {
                 m.querySelector('#fMtr').onsubmit = function (e) {
@@ -353,15 +368,18 @@
               }
             });
           };
-          var bt = root.querySelector('#btnAddTgs');
-          if (bt) bt.onclick = function () {
-            UI.modal('Buat Tugas Baru', '<form id="fTgs">' +
-              '<div class="field"><label>Judul Tugas</label><input name="judul" required></div>' +
-              '<div class="grid-3"><div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>Mapel</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select></div>' +
-              '<div class="field"><label>Tenggat</label><input type="date" name="tenggat" required></div></div>' +
-              '<div class="field"><label>Instruksi</label><textarea name="instruksi"></textarea></div>' +
-              '<button class="btn primary" type="submit">Terbitkan Tugas</button></form>', {
+          var bm = root.querySelector('#btnAddMtr');
+          if (bm) bm.onclick = function () { openMtrModal(null); };
+
+          var openTgsModal = function (tObj) {
+            UI.modal(tObj ? 'Edit Tugas' : 'Buat Tugas Baru', '<form id="fTgs">' +
+              (tObj ? '<input type="hidden" name="id" value="' + esc(tObj.id) + '">' : '') +
+              '<div class="field"><label>Judul Tugas</label><input name="judul" value="' + esc(tObj ? tObj.judul : '') + '" required></div>' +
+              '<div class="grid-3"><div class="field"><label>Kelas</label><select name="kelas_id">' + kelas.map(function (k) { return '<option value="' + esc(k.id) + '" ' + (tObj && tObj.kelas_id === k.id ? 'selected' : '') + '>' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Mapel</label><select name="mapel_id">' + mapel.map(function (m) { return '<option value="' + esc(m.id) + '" ' + (tObj && tObj.mapel_id === m.id ? 'selected' : '') + '>' + esc(m.nama) + '</option>'; }).join('') + '</select></div>' +
+              '<div class="field"><label>Tenggat</label><input type="date" name="tenggat" value="' + esc(tObj ? tObj.tenggat : '') + '" required></div></div>' +
+              '<div class="field"><label>Instruksi</label><textarea name="instruksi">' + esc(tObj ? (tObj.instruksi || '') : '') + '</textarea></div>' +
+              '<button class="btn primary" type="submit">Simpan Tugas</button></form>', {
               onOpen: function (m, tutup) {
                 m.querySelector('#fTgs').onsubmit = function (e) {
                   e.preventDefault();
@@ -372,7 +390,18 @@
               }
             });
           };
+          var bt = root.querySelector('#btnAddTgs');
+          if (bt) bt.onclick = function () { openTgsModal(null); };
+
           root.addEventListener('click', function (ev) {
+            var em = ev.target.closest('[data-edmtr]');
+            if (em) { openMtrModal(mtr.filter(function (x) { return x.id === em.getAttribute('data-edmtr'); })[0]); return; }
+            var dm = ev.target.closest('[data-delmtr]');
+            if (dm) { if (confirm('Hapus materi ini?')) T('materi.delete', { id: dm.getAttribute('data-delmtr') }).then(function (r) { UI.toast(r.pesan, 'ok'); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); }); return; }
+            var et = ev.target.closest('[data-edtgs]');
+            if (et) { openTgsModal(tgs.filter(function (x) { return x.id === et.getAttribute('data-edtgs'); })[0]); return; }
+            var dt = ev.target.closest('[data-deltgs]');
+            if (dt) { if (confirm('Hapus tugas ini?')) T('tugas.delete', { id: dt.getAttribute('data-deltgs') }).then(function (r) { UI.toast(r.pesan, 'ok'); Router.muatUlang(); }).catch(function (er) { UI.toast(er.message, 'bad'); }); return; }
             var kBtn = ev.target.closest('[data-kumpul]');
             if (!kBtn) return;
             var tid = kBtn.getAttribute('data-kumpul');

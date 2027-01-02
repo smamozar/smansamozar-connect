@@ -46,7 +46,8 @@
    'materi.list tugas.list ekskul.list projek.list nilai.list nilai.rekapMapel leger.get rapor.get ' +
    'poin.kategoriList poin.list tatib.list pembinaan.list bk.konselingList bk.programList ' +
    'bk.ringkasanWali ortu.anak laporan.list pengumuman.list kalender.list notif.inapp ' +
-   'sistem.pengaturanGet sistem.rahasiaStatus sistem.logList sistem.cbtStatus migrasi.pindai'
+   'sistem.pengaturanGet sistem.rahasiaStatus sistem.logList sistem.cbtStatus migrasi.pindai ' +
+   'tp.list tp.promesData perangkat.list'
   ).split(/\s+/).forEach(function (a) { if (a) BACA[a] = 1; });
 
   function ApiError(code, message, fields) {

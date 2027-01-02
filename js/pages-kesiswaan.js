@@ -281,13 +281,26 @@
           var body = root.querySelector('#poinBody');
 
           if (stTab === 'riwayat') {
-            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Jenis</th><th>Kategori</th><th>Poin</th><th>Pencatat</th><th>Bukti</th></tr></thead><tbody>' +
+            body.innerHTML = '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Jenis</th><th>Kategori</th><th>Poin</th><th>Pencatat</th><th>Bukti</th>' + (canRecord ? '<th>Aksi</th>' : '') + '</tr></thead><tbody>' +
               (list.length ? list.map(function (p) {
                 return '<tr><td>' + UI.tglIndo(p.tanggal) + '</td><td><b>' + esc(p.siswa_nama) + '</b></td><td>' + esc(p.kelas_nama) + '</td>' +
                   '<td><span class="badge ' + (p.jenis === 'prestasi' ? 'ok' : 'bad') + '">' + esc(p.jenis) + '</span></td><td>' + esc(p.nama_kategori) + (p.keterangan ? '<br><small style="color:var(--muted)">' + esc(p.keterangan) + '</small>' : '') + '</td><td><b>' + (p.jenis === 'prestasi' ? '+' : '-') + esc(p.bobot) + '</b></td><td>' + esc(p.pencatat_nama || p.pencatat_id || '-') + '</td>' +
-                  '<td>' + (p.foto_id ? '<a class="btn sm soft" href="https://drive.google.com/file/d/' + esc(p.foto_id) + '/view" target="_blank" rel="noopener">Lihat ↗</a>' : '-') + '</td></tr>';
-              }).join('') : '<tr><td colspan="8" class="empty-state">Belum ada catatan poin.</td></tr>') +
+                  '<td>' + (p.foto_id ? '<a class="btn sm soft" href="https://drive.google.com/file/d/' + esc(p.foto_id) + '/view" target="_blank" rel="noopener">Lihat ↗</a>' : '-') + '</td>' +
+                  (canRecord ? '<td><button class="btn sm danger" data-delpoin="' + esc(p.id) + '" title="Hapus">' + ikon('trash', 14) + '</button></td>' : '') + '</tr>';
+              }).join('') : '<tr><td colspan="' + (canRecord ? '9' : '8') + '" class="empty-state">Belum ada catatan poin.</td></tr>') +
             '</tbody></table></div></div>';
+            if (canRecord) {
+              body.addEventListener('click', function (ev) {
+                var bd = ev.target.closest('[data-delpoin]');
+                if (bd) {
+                  UI.konfirmasi('Hapus catatan poin ini?', function () {
+                    T('poin.delete', { id: bd.getAttribute('data-delpoin') }).then(function (r) {
+                      UI.toast(r.pesan || 'Catatan poin dihapus.', 'ok'); Router.muatUlang();
+                    }).catch(function (er) { UI.toast(er.message, 'bad'); });
+                  });
+                }
+              });
+            }
           }
 
           if (stTab === 'tl' && canTl) {

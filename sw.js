@@ -3,7 +3,7 @@
  * Aturan wajib: Aset statis cache-dulu + segarkan latar;
  * permintaan API Google Apps Script (script.google.com) TIDAK PERNAH di-cache!
  */
-const CACHE_NAME = 'smansamozar-v2.0.9';
+const CACHE_NAME = 'smansamozar-v2.1.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -14,9 +14,11 @@ const STATIC_ASSETS = [
   './js/demo.js',
   './js/pages-utama.js',
   './js/pages-akademik.js',
+  './js/pages-perangkat.js',
   './js/pages-nilai.js',
   './js/pages-kesiswaan.js',
   './js/pages-admin.js',
+  './js/pages-gelombang2.js',
   './js/app.js',
   './manifest.json',
   './assets/logo-sman1-mojosari.svg'

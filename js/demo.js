@@ -207,6 +207,7 @@
     var on = function (k) { return ma[k] === undefined ? true : !!ma[k]; };
     var m = [{ id: 'dashboard', label: 'Beranda', ikon: 'home', grup: 'Utama' }];
     if (on('siakad') && has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa'])) m.push({ id: 'jadwal', label: 'Jadwal', ikon: 'calendar', grup: 'Akademik' });
+    if (on('siakad') && has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas'])) m.push({ id: 'tp', label: 'TP & Perangkat Ajar', ikon: 'file-text', grup: 'Akademik' });
     if (on('attendance') && has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'staf', 'siswa', 'ortu'])) m.push({ id: 'presensi', label: 'Presensi & Jurnal', ikon: 'check-square', grup: 'Akademik' });
     if (on('lms') && has(['operator', 'admin', 'guru_mapel', 'wali_kelas', 'siswa'])) m.push({ id: 'materi', label: 'Materi & Tugas', ikon: 'book-open', grup: 'Pembelajaran' });
     if (on('siakad') && has(['operator', 'admin', 'kepsek', 'guru_mapel', 'wali_kelas', 'siswa', 'ortu'])) m.push({ id: 'nilai', label: 'Nilai & Rapor', ikon: 'award', grup: 'Pembelajaran' });
@@ -280,6 +281,16 @@
       case 'kelas.list': return { ok: true, data: DB.kelas };
       case 'mapel.list': return { ok: true, data: DB.mapel };
       case 'jadwal.list': return { ok: true, data: DB.jadwal };
+      case 'jadwal.delete': DB.jadwal = DB.jadwal.filter(function (x) { return x.id !== p.id; }); return { ok: true, data: { pesan: 'Jadwal dihapus (Demo).' } };
+      case 'tp.list': return { ok: true, data: [{ id: 'tp_1', mapel_id: 'm_1', kode: '1.1', fase: 'Fase E', deskripsi: 'Menganalisis fungsi kuadrat dan grafiknya', semester: 'Ganjil', jp: 6 }] };
+      case 'tp.save': return { ok: true, data: { pesan: 'Tujuan Pembelajaran disimpan (Demo).' } };
+      case 'tp.delete': return { ok: true, data: { pesan: 'TP dihapus (Demo).' } };
+      case 'tp.importCsv': return { ok: true, data: { tambah: (p.rows || []).length, ditolak: [] } };
+      case 'tp.promesData': return { ok: true, data: { tahunAjaran: '2026/2027', semester: 'Ganjil', jpPerMinggu: 3, dariJadwalCount: 1, mingguEfektif: 23, jpEfektif: 69, cadangan: 63, items: [{ tp_id: 'tp_1', kode: '1.1', fase: 'Fase E', deskripsi: 'Menganalisis fungsi kuadrat dan grafiknya', semester: '(aktif)', jp: 6 }] } };
+      case 'tp.saveAlokasi': return { ok: true, data: { pesan: 'Alokasi JP Prota & Promes disimpan (Demo).' } };
+      case 'perangkat.list': return { ok: true, data: [] };
+      case 'perangkat.save': return { ok: true, data: { pesan: 'Dokumen perangkat ajar tersimpan (Demo).' } };
+      case 'perangkat.delete': return { ok: true, data: { pesan: 'Dokumen dihapus (Demo).' } };
       case 'penugasan.list': return { ok: true, data: DB.penugasan };
       case 'penugasan.save': DB.penugasan.push(Object.assign({ id: 'tgs_' + Date.now(), aktif: 'true', guru_nama: 'Guru Baru', kelas_nama: 'X-1', mapel_nama: '-' }, p)); return { ok: true, data: { pesan: 'Penugasan disimpan (Demo).' } };
       case 'penugasan.saveMatriks': return { ok: true, data: { pesan: 'Matriks penugasan (' + (p.items || []).length + ' rombel×mapel) disimpan (Demo).' } };
@@ -298,9 +309,21 @@
         DB.presensi.forEach(function (x) { if (x.jurnal && x.jurnal.id === p.id) { x.jurnal.status_supervisi = p.status || 'Terverifikasi'; x.jurnal.supervisor_nama = u.nama; } });
         return { ok: true, data: { pesan: 'Jurnal ditandai "' + (p.status || 'Terverifikasi') + '" (Demo).' } };
       case 'materi.list': return { ok: true, data: DB.materi };
-      case 'materi.save': DB.materi.unshift(Object.assign({ id: 'mtr_' + Date.now(), kelas_nama: 'X-1', mapel_nama: 'Matematika', dibuat: '2026-12-19' }, p)); return { ok: true, data: { pesan: 'Materi ditambahkan (Demo).' } };
+      case 'materi.save':
+        if (p.id) { DB.materi.forEach(function (x) { if (x.id === p.id) Object.assign(x, p); }); return { ok: true, data: { pesan: 'Materi diperbarui (Demo).' } }; }
+        DB.materi.unshift(Object.assign({ id: 'mtr_' + Date.now(), kelas_nama: 'X-1', mapel_nama: 'Matematika', dibuat: '2026-12-19' }, p));
+        return { ok: true, data: { pesan: 'Materi ditambahkan (Demo).' } };
+      case 'materi.delete':
+        DB.materi = DB.materi.filter(function (x) { return x.id !== p.id; });
+        return { ok: true, data: { pesan: 'Materi dihapus (Demo).' } };
       case 'tugas.list': return { ok: true, data: DB.tugas };
-      case 'tugas.save': DB.tugas.unshift(Object.assign({ id: 'tg_' + Date.now(), kelas_nama: 'X-1', mapel_nama: 'Matematika', jumlah_kumpul: 0 }, p)); return { ok: true, data: { pesan: 'Tugas ditambahkan (Demo).' } };
+      case 'tugas.save':
+        if (p.id) { DB.tugas.forEach(function (x) { if (x.id === p.id) Object.assign(x, p); }); return { ok: true, data: { pesan: 'Tugas diperbarui (Demo).' } }; }
+        DB.tugas.unshift(Object.assign({ id: 'tg_' + Date.now(), kelas_nama: 'X-1', mapel_nama: 'Matematika', jumlah_kumpul: 0 }, p));
+        return { ok: true, data: { pesan: 'Tugas ditambahkan (Demo).' } };
+      case 'tugas.delete':
+        DB.tugas = DB.tugas.filter(function (x) { return x.id !== p.id; });
+        return { ok: true, data: { pesan: 'Tugas dihapus (Demo).' } };
       case 'pengumpulan.submit': return { ok: true, data: { pesan: 'Tugas berhasil dikirim (Demo)!' } };
       case 'ekskul.list': return { ok: true, data: DB.ekskul };
       case 'ekskul.daftar': return { ok: true, data: { pesan: 'Berhasil mendaftar ekskul (Demo)!' } };
@@ -359,6 +382,9 @@
         var kp = DB.katPoin.filter(function (k) { return k.id === p.kategori_id; })[0] || DB.katPoin[0];
         DB.poin.unshift({ id: 'p_' + Date.now(), siswa_id: sw2.id, siswa_nama: sw2.nama, kelas_nama: sw2.kelas_nama, jenis: kp.jenis, nama_kategori: kp.nama, bobot: kp.poin, tanggal: p.tanggal || '2026-12-19', keterangan: p.keterangan || '', pencatat_nama: u.nama });
         return { ok: true, data: { pesan: 'Catatan poin tersimpan (Demo).' } };
+      case 'poin.delete':
+        DB.poin = DB.poin.filter(function (x) { return x.id !== p.id; });
+        return { ok: true, data: { pesan: 'Catatan poin dihapus (Demo).' } };
       case 'tatib.list': return { ok: true, data: DB.tatib };
       case 'tatib.update': DB.tatib.forEach(function (t) { if (t.id === p.id) Object.assign(t, p); }); return { ok: true, data: { pesan: 'Status tindak lanjut diperbarui (Demo).' } };
       case 'pembinaan.list': return { ok: true, data: DB.pembinaan };
